@@ -5844,6 +5844,7 @@ export const make = Effect.fn("OpenCode2Adapter.make")(function* (instanceId: Pr
         buildRuntimeInstructions({
           agentFeedback: mcpAvailable ? (turnInput.agentFeedback ?? "off") : "off",
           harness: "OpenCode",
+          pullRequestLinkingInstructions: turnInput.runtimePolicy.pullRequestLinkingInstructions,
           model: turnInput.modelSelection.model,
           reasoningEffort: variant,
           runtimePolicy: turnInput.runtimePolicy,

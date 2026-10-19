@@ -3017,6 +3017,7 @@ const subagentInstructions =
     });
 
 export function makeClaudeQueryOptions(input: {
+  readonly pullRequestLinkingInstructions?: string | undefined;
   readonly modelSelection: ModelSelection;
   readonly modelCatalog?: ClaudeModelCatalog;
   readonly nativeThreadId: string;
@@ -3209,6 +3210,7 @@ export function makeClaudeQueryOptions(input: {
         buildRuntimeInstructions({
           harness: "Claude Code",
           agentFeedback,
+          pullRequestLinkingInstructions: input.pullRequestLinkingInstructions,
           runtimePolicy: { cwd: input.cwd, workspace: input.workspace },
         }) +
           CLAUDE_BACKGROUND_MOVE_INSTRUCTIONS +
@@ -4663,6 +4665,7 @@ export function claudeEffectiveQueryPolicyKey(
     readonly sdkSettings?: ClaudeSdkSettings;
     /** Identifies the workspace variables: a process keeps the ones it started with. */
     readonly environmentKey?: string;
+    readonly pullRequestLinkingInstructions?: string | undefined;
   },
   // Folders are fixed when a query starts, so a changed list needs a new one.
   workspace?: ProviderAdapter.ProviderAdapterRuntimePolicy["workspace"],
@@ -4679,6 +4682,7 @@ export function claudeEffectiveQueryPolicyKey(
     mcpServers: mcpOverrides.mcpServers,
     // Skill switches load at process start, so a change reopens the query.
     sdkSettings: mcpOverrides.sdkSettings,
+    pullRequestLinkingInstructions: mcpOverrides.pullRequestLinkingInstructions,
   });
 }
 
@@ -16583,7 +16587,12 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           );
           const openedQueryPolicyKey = claudeEffectiveQueryPolicyKey(
             queryPolicy,
-            { ...mcpOverrides, environmentKey },
+            {
+              ...mcpOverrides,
+              environmentKey,
+              pullRequestLinkingInstructions:
+                turnInput.runtimePolicy.pullRequestLinkingInstructions,
+            },
             turnInput.runtimePolicy.workspace,
           );
           const backgroundWorkPolicyKey = claudeEffectiveQueryPolicyKey(queryPolicy, {
@@ -16864,6 +16873,7 @@ export const makeClaudeAdapter = Effect.fn("makeClaudeAdapter")(function* (
           );
           const queryOptions = makeClaudeQueryOptions({
             agentFeedback: turnInput.agentFeedback ?? "off",
+            pullRequestLinkingInstructions: turnInput.runtimePolicy.pullRequestLinkingInstructions,
             modelSelection: turnInput.modelSelection,
             modelCatalog: catalog,
             nativeThreadId,

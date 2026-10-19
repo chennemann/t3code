@@ -6,6 +6,7 @@ import { useAuth } from "@clerk/react";
 import { Link } from "@tanstack/react-router";
 import { TriangleAlertIcon, XIcon } from "lucide-react";
 import {
+  DEFAULT_PULL_REQUEST_LINKING_INSTRUCTIONS,
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
 } from "@t3tools/contracts/settings";
@@ -25,6 +26,7 @@ import { Button } from "../ui/button";
 import { NumberField, NumberFieldGroup, NumberFieldInput } from "../ui/number-field";
 import { Switch } from "../ui/switch";
 import { commitNumberFieldOnEnter } from "./commitNumberFieldOnEnter";
+import { Textarea } from "../ui/textarea";
 import { ScopedSwitch } from "./ScopedSwitch";
 import {
   SettingResetButton,
@@ -62,6 +64,9 @@ export function LabsSettingsPanel() {
         <FastWorktreeCheckoutRow />
         {isElectron && !isMacPlatform(navigator.platform) ? <KeepRunningInTrayRow /> : null}
         <DeleteOldToolCallsRow />
+      </SettingsSection>
+      <SettingsSection id="agent-instructions" title={gt`Agent instructions`}>
+        <PullRequestLinkingRow />
       </SettingsSection>
     </SettingsPageContainer>
   );
@@ -509,6 +514,43 @@ function DeleteOldToolCallsRow() {
           checked={settings.deleteOldToolCalls}
           onCheckedChange={(checked) => updateSettings({ deleteOldToolCalls: Boolean(checked) })}
           aria-label={gt`Delete old tool calls`}
+        />
+      }
+    />
+  );
+}
+
+function PullRequestLinkingRow() {
+  const gt = useGT();
+  const searchableSetting = useSearchableSetting();
+  const settings = useScopedSettings();
+  const updateSettings = useUpdateScopedSettings();
+  return (
+    <SettingsRow
+      {...searchableSetting("pr-linking-instructions")}
+      serverScoped
+      settingKeys={["pullRequestLinkingInstructions"]}
+      description={gt`Control which pull requests agents link to threads. Leave empty to disable the instructions. Start a new thread to ensure previous instructions no longer apply.`}
+      resetAction={
+        settings.pullRequestLinkingInstructions !== DEFAULT_PULL_REQUEST_LINKING_INSTRUCTIONS ? (
+          <SettingResetButton
+            ariaLabel={gt`Reset PR linking instructions`}
+            onClick={() =>
+              updateSettings({
+                pullRequestLinkingInstructions: DEFAULT_PULL_REQUEST_LINKING_INSTRUCTIONS,
+              })
+            }
+          />
+        ) : null
+      }
+      control={
+        <Textarea
+          className="min-h-40 w-[min(32rem,60vw)]"
+          value={settings.pullRequestLinkingInstructions}
+          onChange={(event) =>
+            updateSettings({ pullRequestLinkingInstructions: event.currentTarget.value })
+          }
+          aria-label={gt`PR linking instructions`}
         />
       }
     />

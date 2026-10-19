@@ -4083,6 +4083,7 @@ export const makeOpenCodeAdapter = Effect.fn("makeOpenCodeAdapter")(function* (
             orchestrationSystemPrompt,
             buildRuntimeInstructions({
               harness: "OpenCode",
+              pullRequestLinkingInstructions: turn.runtimePolicy.pullRequestLinkingInstructions,
               model: turn.modelSelection.model,
               reasoningEffort: variant,
               agentFeedback: hasT3Mcp ? turn.agentFeedback : "off",

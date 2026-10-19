@@ -87,3 +87,25 @@ describe("buildRuntimeInstructions", () => {
     assert.isBelow(new TextEncoder().encode(block).length, 4000);
   });
 });
+
+describe("custom PR linking instructions", () => {
+  it("replaces the default prompt", () => {
+    const text = buildRuntimeInstructions({
+      harness: "Codex",
+      pullRequestLinkingInstructions: "Link only the current PR.",
+    });
+    assert.include(
+      text,
+      "<pull_request_linking>\nLink only the current PR.\n</pull_request_linking>",
+    );
+    assert.notInclude(text, "watch_pull_request");
+  });
+  it.each(["", "   "])("disables the prompt when cleared: %s", (pullRequestLinkingInstructions) => {
+    const text = buildRuntimeInstructions({
+      harness: "Claude Code",
+      pullRequestLinkingInstructions,
+    });
+    assert.notInclude(text, "pull_request_linking");
+    assert.include(text, "<runtime_info>");
+  });
+});
