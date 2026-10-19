@@ -68,6 +68,7 @@ export const ProviderAdapterRuntimeWorkspace = Schema.Struct({
 export type ProviderAdapterRuntimeWorkspace = typeof ProviderAdapterRuntimeWorkspace.Type;
 
 export const ProviderAdapterRuntimePolicy = Schema.Struct({
+  pullRequestLinkingInstructions: Schema.optional(Schema.String),
   runtimeMode: RuntimeMode,
   interactionMode: ProviderInteractionMode,
   cwd: Schema.NullOr(Schema.String),

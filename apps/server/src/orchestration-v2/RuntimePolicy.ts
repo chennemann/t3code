@@ -182,10 +182,21 @@ export const layerFromProjectStore: Layer.Layer<
               }),
             ),
           ));
+        const { pullRequestLinkingInstructions } = yield* serverSettings.getSettings.pipe(
+          Effect.mapError(
+            (cause) =>
+              new RuntimePolicyResolveError({
+                projectId: input.thread.projectId,
+                providerInstanceId: input.modelSelection.instanceId,
+                cause,
+              }),
+          ),
+        );
         const policy = {
           runtimeMode: providerRuntimeMode(input.thread.runtimeMode, supportedRuntimeModes),
           interactionMode: input.thread.interactionMode,
           cwd,
+          pullRequestLinkingInstructions,
           ...(maxRuntimeMode === undefined ? {} : { maxRuntimeMode }),
         };
         if (input.includeWorkspace === false)

@@ -3242,15 +3242,25 @@ describe("AntigravityAdapter workspace change", () => {
 });
 
 describe("AntigravityAdapter session system prompt", () => {
-  it.effect(
-    "carries PR linking once per turn on 1.5.1, which does not advertise a system prompt append",
-    () =>
+  it.effect.each([undefined, "", "Link only my task PR."])(
+    "carries configured PR linking once per turn on 1.5.1, which does not advertise a system prompt append: %s",
+    (pullRequestLinkingInstructions) =>
       Effect.gen(function* () {
-        const agy = yield* openAgyHarness({ agentVersion: "1.5.1" });
+        const agy = yield* openAgyHarness({
+          agentVersion: "1.5.1",
+          ...(pullRequestLinkingInstructions === undefined
+            ? {}
+            : { runtimePolicy: { pullRequestLinkingInstructions } }),
+        });
         yield* agy.thread.turn("open a PR");
         const sent = encodeJson(agy.controller().prompts()[0]?.prompt);
         assert.include(sent, "through the Antigravity harness, as gemini-test-low");
-        assert.include(sent, "<pull_request_linking>");
+        if (pullRequestLinkingInstructions === "") {
+          assert.notInclude(sent, "pull_request_linking");
+        } else {
+          assert.include(sent, "<pull_request_linking>");
+          if (pullRequestLinkingInstructions) assert.include(sent, pullRequestLinkingInstructions);
+        }
         assert.isUndefined(agy.controller().attachedInput().sessionMeta?.(agyInit("1.5.1")));
       }).pipe(Effect.provide(layerSession)),
   );

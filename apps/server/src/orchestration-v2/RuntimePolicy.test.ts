@@ -164,7 +164,12 @@ const layerWithPolicy = (
   },
 ) =>
   RuntimePolicy.layerFromProjectStore.pipe(
-    Layer.provide(ServerSettings.layerTest(options?.settings ?? {}, policy)),
+    Layer.provideMerge(
+      ServerSettings.layerTest(
+        { pullRequestLinkingInstructions: "Link task PRs only.", ...options?.settings },
+        policy,
+      ),
+    ),
     Layer.provide(options?.agentEnvironment ?? AgentSourceControlEnvironment.layerNone),
     Layer.provide(options?.workspaceFolders ?? layerWorkspaceFoldersTest()),
     Layer.provide(
@@ -281,6 +286,24 @@ it.effect("leaves a provider instance's own GitHub token in charge of its agents
 );
 
 it.layer(layerTest)("RuntimePolicyV2", (it) => {
+  it.effect("reads the environment PR linking prompt", () =>
+    Effect.gen(function* () {
+      const service = yield* RuntimePolicy.RuntimePolicyV2;
+      const now = yield* DateTime.now;
+      const resolved = yield* service.resolve({
+        thread: makeThread({ now, worktreePath: null }),
+        modelSelection,
+      });
+      assert.equal(resolved.pullRequestLinkingInstructions, "Link task PRs only.");
+      const settings = yield* ServerSettings.ServerSettingsService;
+      yield* settings.updateSettings({ pullRequestLinkingInstructions: "" });
+      const next = yield* service.resolve({
+        thread: makeThread({ now, worktreePath: null }),
+        modelSelection,
+      });
+      assert.equal(next.pullRequestLinkingInstructions, "");
+    }),
+  );
   it.effect("runs a mode the provider does not offer in Supervised", () =>
     Effect.gen(function* () {
       const policy = yield* RuntimePolicy.RuntimePolicyV2;
