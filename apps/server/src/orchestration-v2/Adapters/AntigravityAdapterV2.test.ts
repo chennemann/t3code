@@ -364,6 +364,11 @@ describe("AntigravityAdapterV2 profile MCP wait", () => {
       const runtime = yield* flavor.makeRuntime({
         cwd: profileDirectory,
         mcpServers: [],
+        runtimePolicy: ProviderAdapter.ProviderAdapterV2RuntimePolicy.make({
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          cwd: profileDirectory,
+        }),
       } as unknown as Parameters<typeof flavor.makeRuntime>[0]);
       const dispatched = yield* Deferred.make<void>();
       const prompt = yield* Effect.forkChild(runtime.prompt({ prompt: [] }, { dispatched }), {
@@ -4323,9 +4328,16 @@ describe("AntigravityAdapterV2 runtime restart", () => {
 });
 
 describe("AntigravityAdapterV2 session system prompt", () => {
-  it.effect.each(["1.5.1"])(
-    "carries PR linking once per turn on %s, which does not advertise a system prompt append",
-    (agentVersion) =>
+  it.effect.each(
+    ["1.5.1"].flatMap((agentVersion) =>
+      [undefined, "", "Link only my task PR."].map((pullRequestLinkingInstructions) => ({
+        agentVersion,
+        pullRequestLinkingInstructions,
+      })),
+    ),
+  )(
+    "carries configured PR linking in $agentVersion: $pullRequestLinkingInstructions",
+    ({ agentVersion, pullRequestLinkingInstructions }) =>
       Effect.gen(function* () {
         const childProcessSpawner = yield* ChildProcessSpawner.ChildProcessSpawner;
         const fileSystem = yield* FileSystem.FileSystem;
@@ -4375,6 +4387,9 @@ describe("AntigravityAdapterV2 session system prompt", () => {
           runtimeMode: "full-access",
           interactionMode: "default",
           cwd: workspace,
+          ...(pullRequestLinkingInstructions === undefined
+            ? {}
+            : { pullRequestLinkingInstructions }),
         });
         const threadId = ThreadId.make("thread-antigravity-system-prompt");
         const modelSelection = { instanceId, model: "gemini-test-low" } as const;
@@ -4443,7 +4458,12 @@ describe("AntigravityAdapterV2 session system prompt", () => {
         // Identity stays per turn either way.
         assert.include(sent, "through the Antigravity harness, as gemini-test-low");
         assert.notInclude(append, "systemPrompt");
-        assert.include(sent, "<pull_request_linking>");
+        if (pullRequestLinkingInstructions === "") {
+          assert.notInclude(sent, "pull_request_linking");
+        } else {
+          assert.include(sent, "<pull_request_linking>");
+          if (pullRequestLinkingInstructions) assert.include(sent, pullRequestLinkingInstructions);
+        }
       }).pipe(Effect.provide(layerSession)),
   );
 });

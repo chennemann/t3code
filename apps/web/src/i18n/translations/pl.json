@@ -24726,5 +24726,9 @@
   "cb053078f01f815a": "Brak zapamiętanych certyfikatów. Podczas dodawania środowiska użyj opcji Wybierz certyfikat klienta, aby wybrać go przed parowaniem.",
   "e7537980f5d59fce": "Zapomnij…",
   "db290991043b6b62": "Zapomnieć ten certyfikat i uruchomić ponownie?",
-  "09a8ce6389948bd0": "Certyfikaty klienta"
+  "09a8ce6389948bd0": "Certyfikaty klienta",
+  "1e1535f46876d4ad": "Instrukcje dla agentów",
+  "e8d8b34d553b657b": "Określ, które pull requesty agenci łączą z wątkami. Pozostaw puste, aby wyłączyć instrukcje. Rozpocznij nowy wątek, aby poprzednie instrukcje przestały obowiązywać.",
+  "7f015a1bd94d2ab9": "Zresetuj instrukcje łączenia pull requestów",
+  "bf97ade55d39081b": "Instrukcje łączenia pull requestów"
 }

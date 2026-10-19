@@ -23085,5 +23085,9 @@
   "cb053078f01f815a": "No hay certificados guardados. Usa Elegir certificado de cliente al añadir un entorno para seleccionarlo antes de emparejar.",
   "e7537980f5d59fce": "Olvidar…",
   "db290991043b6b62": "¿Olvidar este certificado y reiniciar?",
-  "09a8ce6389948bd0": "Certificados de cliente"
+  "09a8ce6389948bd0": "Certificados de cliente",
+  "1e1535f46876d4ad": "Instrucciones del agente",
+  "e8d8b34d553b657b": "Controla qué pull requests vinculan los agentes a los hilos. Déjalo vacío para desactivar las instrucciones. Inicia un hilo nuevo para que las instrucciones anteriores dejen de aplicarse.",
+  "7f015a1bd94d2ab9": "Restablecer instrucciones de enlace de PR",
+  "bf97ade55d39081b": "Instrucciones de enlace de PR"
 }

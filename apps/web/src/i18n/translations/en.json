@@ -22799,5 +22799,9 @@
   "cb053078f01f815a": "No remembered certificates. Use Choose client certificate when adding an environment to select one before pairing.",
   "e7537980f5d59fce": "Forget…",
   "db290991043b6b62": "Forget this certificate and restart?",
-  "09a8ce6389948bd0": "Client certificates"
+  "09a8ce6389948bd0": "Client certificates",
+  "1e1535f46876d4ad": "Agent instructions",
+  "e8d8b34d553b657b": "Control which pull requests agents link to threads. Leave empty to disable the instructions. Start a new thread to ensure previous instructions no longer apply.",
+  "7f015a1bd94d2ab9": "Reset PR linking instructions",
+  "bf97ade55d39081b": "PR linking instructions"
 }
