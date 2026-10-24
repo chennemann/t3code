@@ -166,7 +166,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
     Record<string, ReadonlyArray<ImageAnnotation>>
   >({});
   const savedComposerIds = useRef(new Map<string, string>());
-  const closeDestination = useRef<"close" | "zoom">("close");
+  const closeDestination = useRef<"close" | -1 | 1>("close");
   const annotationEditorRef = useRef<ImageAnnotationEditorHandle>(null);
   const [imageOffset, setImageOffset] = useState(0);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
@@ -293,8 +293,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
 
   if (!item) return null;
   const isVideo = item.type === "video";
-  const editTarget = editing && !isVideo ? item.edit : undefined;
   const imageUnavailable = item.src === null || failedImageSrc === item.src;
+  const editTarget = editing && !isVideo ? item.edit : undefined;
   const openOriginalLink =
     item.originalUrl && resolveExternalWebLinkHost(item.originalUrl) !== null ? (
       <OpenMediaLink originalUrl={item.originalUrl} />
@@ -355,201 +355,276 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
           {isVideo ? gt`Expanded video preview` : gt`Expanded image preview`}
         </DialogTitle>
         {annotating && item.src && composerTarget ? (
-          <ImageAnnotationEditor
-            ref={annotationEditorRef}
-            key={item.src}
-            src={item.src}
-            name={item.name}
-            initialMarks={annotationInitialMarks}
-            priorMarks={priorAnnotations}
-            onDraftChange={(marks) => {
-              if (item.src) annotationDrafts.current.set(item.src, marks);
-            }}
-            onBusyChange={setAnnotationBusy}
-            onDiscard={close}
-            onApply={async ({ annotations, changed }) => {
-              const savedMarks = [...priorAnnotations, ...annotations];
-              const destination = closeDestination.current;
-              closeDestination.current = "close";
-              const id = changed
-                ? await attachImageAnnotation(
-                    composerTarget,
-                    {
-                      src: item.src!,
-                      name: item.name,
-                      burnedAnnotationCount: item.burnedAnnotationCount,
-                    },
-                    savedMarks,
-                    item.composerImageId ?? savedComposerIds.current.get(item.src!),
-                  )
-                : undefined;
-              if (id) savedComposerIds.current.set(item.src!, id);
-              setSavedAnnotations((saved) => ({ ...saved, [item.src!]: savedMarks }));
-              if (destination === "zoom") {
-                setAnnotating(false);
-              } else close();
-            }}
-          />
-        ) : (
-          <>
-        {editing && (
-          <div className="absolute end-0 top-0 z-20">
-            <Button
-              type="button"
-              size="icon"
-              variant="media-action"
-              onClick={cancelEdit}
-              aria-label={gt`Cancel drawing`}
-            >
-              <XIcon aria-hidden="true" />
-            </Button>
-          </div>
-        )}
-        {imageCount > 1 && (
-          <Button
-            type="button"
-            size="icon"
-            variant="media-navigation"
-            className="left-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
-            aria-label={gt`Previous media`}
-            disabled={editing && editStatus.dirty}
-            onClick={() => navigateImage(-1)}
-          >
-            <ChevronLeftIcon className="size-5" />
-          </Button>
-        )}
-        <MediaActions source={actionsSource} showTooltip={false}>
-          <div className="relative isolate z-10 flex max-h-full max-w-[var(--media-width)] flex-col items-center">
-            <div
-              className={cn(
-                "mb-2 flex w-full min-w-[min(14rem,var(--media-width))] items-center gap-2 contain-inline-size",
-                editing && "invisible",
-              )}
-            >
-              <span
-                className="me-auto truncate text-sm font-medium text-white/90"
-                aria-live="polite"
-                aria-atomic="true"
-              >
-                {item.name}
-                {imageCount > 1 ? ` (${index + 1}/${imageCount})` : ""}
-              </span>
-              {accessibilityDetails && item.source ? (
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      aria-label={contentsLabel}
-                      aria-pressed={showingAccessibilityDetails}
-                      onClick={() =>
-                        setAccessibilityDetailsSrc(showingAccessibilityDetails ? null : item.src)
-                      }
-                      size="icon"
-                      variant="media-action"
-                    />
-                  }
-                  label={contentsLabel}
-                >
-                  {showingAccessibilityDetails ? (
-                    <ImageIcon aria-hidden="true" />
-                  ) : (
-                    <TextIcon aria-hidden="true" />
-                  )}
-                </SharedTooltipTrigger>
-              ) : item.source ? (
-                <SnapShotContentsButton source={item.source} expanded />
-              ) : null}
-              {item.onCopySnapshot && <SnapShotCopyButton onCopy={item.onCopySnapshot} expanded />}
-              {onAttachFile ? (
-                <AttachPreviewFileButton
-                  source={actionsSource}
-                  disabled={
-                    (item.src === null && actionsSource.asset === undefined) ||
-                    (!isVideo && failedImageSrc === item.src)
-                  }
-                  onAttach={onAttachFile}
-                />
-              ) : null}
-              {item.edit && !isVideo ? (
-                <SharedTooltipTrigger
-                  render={
-                    <Button
-                      ref={editButtonRef}
-                      aria-label={gt`Draw on image`}
-                      disabled={showingAccessibilityDetails || imageUnavailable}
-                      onClick={() => setEditing(true)}
-                      size="icon"
-                      variant="media-action"
-                    />
-                  }
-                  label={gt`Draw on image`}
-                >
-                  <PencilIcon aria-hidden="true" />
-                </SharedTooltipTrigger>
-              ) : null}
-              <Button
-                type="button"
-                ref={closeButtonRef}
-                size="icon"
-                variant="media-action"
-                onClick={close}
-                aria-label={isVideo ? gt`Close video preview` : gt`Close image preview`}
-              >
-                <XIcon aria-hidden="true" />
-              </Button>
-            </div>
-            {item.type === "video" ? (
-              <ExpandedVideo key={index} item={item} />
-            ) : showingAccessibilityDetails ? (
-              accessibilityDetails ? (
-                <SnapShotAccessibilityData
-                  details={accessibilityDetails}
-                  className="h-[min(var(--media-height),40rem)] w-[min(var(--media-width),42rem)] transition-opacity duration-140 ease-out starting:opacity-0 rounded-lg border border-border/70 bg-background p-4 text-xs leading-5 shadow-2xl motion-reduce:transition-none"
-                />
-              ) : null
-            ) : item.src === null || failedImageSrc === item.src ? (
-              <ExpandedMediaFailure>
-                <p>
-                  {openOriginalLink
-                    ? gt`This image could not be loaded.`
-                    : gt`Image unavailable. The file may have been moved or deleted.`}
-                </p>
-                {openOriginalLink}
-              </ExpandedMediaFailure>
-            ) : (
-              <ZoomableImage
-                ref={zoomableImageRef}
-                key={`${index}:${item.src}`}
+          <MediaActions source={actionsSource}>
+            <div className="contents">
+              <ImageAnnotationEditor
+                ref={annotationEditorRef}
+                key={item.src}
                 src={item.src}
                 name={item.name}
-                mimeType={itemMimeType(item)}
-                annotations={visibleAnnotations}
-                burnedAnnotationCount={item.burnedAnnotationCount}
-                onError={() => {
-                  setFailedImageSrc(item.src);
-                  setEditing(false);
-                  setEditStatus({ dirty: false, saving: false });
-                }}
-                overlay={
-                  editTarget ? (
-                    <ImageAnnotationOverlay
-                      target={editTarget}
-                      onStatusChange={setEditStatus}
-                      onSaved={(edited) => {
-                        setEditedImages((current) => ({ ...current, [index]: edited }));
-                        exitEdit();
-                      }}
-                      onExit={exitEdit}
-                    />
+                initialAction={imageOpenAction}
+                details={
+                  item.source ? (
+                    <SnapShotContentsButton source={item.source} side="top" />
                   ) : undefined
                 }
+                onNavigate={
+                  imageCount > 1
+                    ? (direction) => {
+                        closeDestination.current = direction;
+                        void annotationEditorRef.current?.close();
+                      }
+                    : undefined
+                }
+                initialMarks={annotationInitialMarks}
+                priorMarks={priorAnnotations}
+                onDraftChange={(marks) => {
+                  if (item.src) annotationDrafts.current.set(item.src, marks);
+                }}
+                onBusyChange={setAnnotationBusy}
+                onDiscard={() => {
+                  if (item.src) {
+                    const saved = savedAnnotations[item.src] ?? item.annotations ?? [];
+                    annotationDrafts.current.set(
+                      item.src,
+                      saved.slice(item.burnedAnnotationCount ?? 0),
+                    );
+                  }
+                  setAnnotating(false);
+                }}
+                navigation={
+                  imageCount > 1 ? (
+                    <div className="flex items-center gap-2">
+                      <Button
+                        variant="overlay"
+                        size="icon-sm"
+                        aria-label={gt`Previous media`}
+                        disabled={annotationBusy}
+                        onClick={() => {
+                          closeDestination.current = -1;
+                          void annotationEditorRef.current?.close();
+                        }}
+                      >
+                        <ChevronLeftIcon />
+                      </Button>
+                      <span className="text-xs" aria-live="polite">
+                        {index + 1}/{imageCount}
+                      </span>
+                      <Button
+                        variant="overlay"
+                        size="icon-sm"
+                        aria-label={gt`Next media`}
+                        disabled={annotationBusy}
+                        onClick={() => {
+                          closeDestination.current = 1;
+                          void annotationEditorRef.current?.close();
+                        }}
+                      >
+                        <ChevronRightIcon />
+                      </Button>
+                    </div>
+                  ) : undefined
+                }
+                onApply={async ({ annotations, changed }) => {
+                  const savedMarks = [...priorAnnotations, ...annotations];
+                  const destination = closeDestination.current;
+                  closeDestination.current = "close";
+                  const id = changed
+                    ? await attachImageAnnotation(
+                        composerTarget,
+                        {
+                          src: item.src!,
+                          name: item.name,
+                          burnedAnnotationCount: item.burnedAnnotationCount,
+                        },
+                        savedMarks,
+                        item.composerImageId ?? savedComposerIds.current.get(item.src!),
+                      )
+                    : undefined;
+                  if (id) savedComposerIds.current.set(item.src!, id);
+                  setSavedAnnotations((saved) => ({ ...saved, [item.src!]: savedMarks }));
+                  if (typeof destination === "number") {
+                    const next =
+                      preview.images[
+                        (((index + destination) % imageCount) + imageCount) % imageCount
+                      ]!;
+                    if (next.type === "video" || next.src === null) setAnnotating(false);
+                    setAnnotationInitialMarks(
+                      annotationDrafts.current.get(next.src!) ??
+                        next.annotations?.slice(next.burnedAnnotationCount ?? 0) ??
+                        [],
+                    );
+                    navigateImage(destination);
+                  } else close();
+                }}
               />
+            </div>
+          </MediaActions>
+        ) : (
+          <>
+            {editing && (
+              <div className="absolute end-0 top-0 z-20">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="media-action"
+                  onClick={cancelEdit}
+                  aria-label={gt`Cancel drawing`}
+                >
+                  <XIcon aria-hidden="true" />
+                </Button>
+              </div>
             )}
+            {imageCount > 1 && (
+              <Button
+                type="button"
+                size="icon"
+                variant="media-navigation"
+                className="left-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
+                aria-label={gt`Previous media`}
+                disabled={editing && editStatus.dirty}
+                onClick={() => navigateImage(-1)}
+              >
+                <ChevronLeftIcon className="size-5" />
+              </Button>
+            )}
+            <MediaActions source={actionsSource} showTooltip={false}>
+              <div className="relative isolate z-10 flex max-h-full max-w-[var(--media-width)] flex-col items-center">
+                <div
+                  className={cn(
+                    "mb-2 flex w-full min-w-[min(14rem,var(--media-width))] items-center gap-2 contain-inline-size",
+                    editing && "invisible",
+                  )}
+                >
+                  <span
+                    className="me-auto truncate text-sm font-medium text-white/90"
+                    aria-live="polite"
+                    aria-atomic="true"
+                  >
+                    {item.name}
+                    {imageCount > 1 ? ` (${index + 1}/${imageCount})` : ""}
+                  </span>
+                  {accessibilityDetails && item.source ? (
+                    <SharedTooltipTrigger
+                      render={
+                        <Button
+                          aria-label={contentsLabel}
+                          aria-pressed={showingAccessibilityDetails}
+                          onClick={() =>
+                            setAccessibilityDetailsSrc(
+                              showingAccessibilityDetails ? null : item.src,
+                            )
+                          }
+                          size="icon"
+                          variant="media-action"
+                        />
+                      }
+                      label={contentsLabel}
+                    >
+                      {showingAccessibilityDetails ? (
+                        <ImageIcon aria-hidden="true" />
+                      ) : (
+                        <TextIcon aria-hidden="true" />
+                      )}
+                    </SharedTooltipTrigger>
+                  ) : item.source ? (
+                    <SnapShotContentsButton source={item.source} expanded />
+                  ) : null}
+                  {item.onCopySnapshot && (
+                    <SnapShotCopyButton onCopy={item.onCopySnapshot} expanded />
+                  )}
+                  {onAttachFile ? (
+                    <AttachPreviewFileButton
+                      source={actionsSource}
+                      disabled={
+                        (item.src === null && actionsSource.asset === undefined) ||
+                        (!isVideo && failedImageSrc === item.src)
+                      }
+                      onAttach={onAttachFile}
+                    />
+                  ) : null}
+                  {item.edit && !isVideo ? (
+                    <SharedTooltipTrigger
+                      render={
+                        <Button
+                          ref={editButtonRef}
+                          aria-label={gt`Draw on image`}
+                          disabled={showingAccessibilityDetails || imageUnavailable}
+                          onClick={() => setEditing(true)}
+                          size="icon"
+                          variant="media-action"
+                        />
+                      }
+                      label={gt`Draw on image`}
+                    >
+                      <PencilIcon aria-hidden="true" />
+                    </SharedTooltipTrigger>
+                  ) : null}
+                  <Button
+                    type="button"
+                    ref={closeButtonRef}
+                    size="icon"
+                    variant="media-action"
+                    onClick={close}
+                    aria-label={isVideo ? gt`Close video preview` : gt`Close image preview`}
+                  >
+                    <XIcon aria-hidden="true" />
+                  </Button>
+                </div>
+                {item.type === "video" ? (
+                  <ExpandedVideo key={index} item={item} />
+                ) : showingAccessibilityDetails ? (
+                  accessibilityDetails ? (
+                    <SnapShotAccessibilityData
+                      details={accessibilityDetails}
+                      className="h-[min(var(--media-height),40rem)] w-[min(var(--media-width),42rem)] transition-opacity duration-140 ease-out starting:opacity-0 rounded-lg border border-border/70 bg-background p-4 text-xs leading-5 shadow-2xl motion-reduce:transition-none"
+                    />
+                  ) : null
+                ) : item.src === null || failedImageSrc === item.src ? (
+                  <ExpandedMediaFailure>
+                    <p>
+                      {openOriginalLink
+                        ? gt`This image could not be loaded.`
+                        : gt`Image unavailable. The file may have been moved or deleted.`}
+                    </p>
+                    {openOriginalLink}
+                  </ExpandedMediaFailure>
+                ) : (
+                  <ZoomableImage
+                    ref={zoomableImageRef}
+                    key={`${index}:${item.src}`}
+                    src={item.src}
+                    name={item.name}
+                    mimeType={itemMimeType(item)}
+                    annotations={visibleAnnotations}
+                    burnedAnnotationCount={item.burnedAnnotationCount}
+                    onError={() => {
+                      setFailedImageSrc(item.src);
+                      setEditing(false);
+                      setEditStatus({ dirty: false, saving: false });
+                    }}
+                    overlay={
+                      editTarget ? (
+                        <ImageAnnotationOverlay
+                          target={editTarget}
+                          onStatusChange={setEditStatus}
+                          onSaved={(edited) => {
+                            setEditedImages((current) => ({ ...current, [index]: edited }));
+                            exitEdit();
+                          }}
+                          onExit={exitEdit}
+                        />
+                      ) : undefined
+                    }
+                  />
+                )}
                 {composerTarget &&
                   !preview.annotationDisabled &&
                   item.type !== "video" &&
                   item.src &&
                   failedImageSrc !== item.src &&
-                  !showingAccessibilityDetails && !editing && (
+                  !showingAccessibilityDetails &&
+                  !editing && (
                     <div className="mt-3 flex justify-center">
                       <Button
                         variant="overlay"
@@ -583,21 +658,21 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                     ))}
                   </aside>
                 ) : null}
-          </div>
-        </MediaActions>
-        {imageCount > 1 && (
-          <Button
-            type="button"
-            size="icon"
-            variant="media-navigation"
-            className="right-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
-            aria-label={gt`Next media`}
-            disabled={editing && editStatus.dirty}
-            onClick={() => navigateImage(1)}
-          >
-            <ChevronRightIcon className="size-5" />
-          </Button>
-        )}
+              </div>
+            </MediaActions>
+            {imageCount > 1 && (
+              <Button
+                type="button"
+                size="icon"
+                variant="media-navigation"
+                className="right-0 top-auto bottom-0 translate-y-0 sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2"
+                aria-label={gt`Next media`}
+                disabled={editing && editStatus.dirty}
+                onClick={() => navigateImage(1)}
+              >
+                <ChevronRightIcon className="size-5" />
+              </Button>
+            )}
           </>
         )}
       </DialogPopup>

@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { createPortal } from "react-dom";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
@@ -10,6 +11,177 @@ import { isMacPlatform } from "~/lib/utils";
 import { PortalContainerContext } from "../ui/portal-container";
 import { ExpandedImageDialog } from "./ExpandedImageDialog";
 import { ZoomableImage } from "./ZoomableImage";
+
+import { useComposerDraftStore, type ComposerImageAttachment } from "../../composerDraftStore";
+import { dataUrlToFile } from "../../lib/imageCompression";
+
+const target = {
+  environmentId: EnvironmentId.make("environment"),
+  threadId: ThreadId.make("thread"),
+};
+const draft = () => useComposerDraftStore.getState().getComposerDraft(target);
+
+const mark = {
+  id: "mark",
+  x: 0.1,
+  y: 0.1,
+  width: 0.2,
+  height: 0.2,
+  comment: "First image comment",
+};
+
+// Real pixels so each image loads and reaches the annotation editor.
+function imageSource(color: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 8;
+  canvas.height = 8;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = color;
+  context.fillRect(0, 0, 8, 8);
+  return canvas.toDataURL("image/png");
+}
+
+function setup() {
+  useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
+  const src = imageSource("red");
+  const file = dataUrlToFile(src, "01.png", "image/png");
+  const attachment: ComposerImageAttachment = {
+    type: "image",
+    id: "source",
+    name: file.name,
+    file,
+    previewUrl: src,
+    mimeType: file.type,
+    sizeBytes: file.size,
+    annotations: [mark],
+  };
+  const restore = () => useComposerDraftStore.getState().addImages(target, [attachment]);
+  restore();
+  const close = vi.fn();
+  const dialog = (
+    <ExpandedImageDialog
+      preview={{
+        images: [
+          { src, name: "01.png", annotations: [mark], composerImageId: "source" },
+          { src: imageSource("green"), name: "02.png" },
+          { src: imageSource("blue"), name: "03.png" },
+        ],
+        index: 0,
+      }}
+      composerTarget={{
+        environmentId: EnvironmentId.make("environment"),
+        threadId: ThreadId.make("thread"),
+      }}
+      onClose={close}
+    />
+  );
+  return {
+    close,
+    dialog,
+    restore,
+    [Symbol.dispose]() {
+      useComposerDraftStore.setState({ draftsByThreadKey: {}, draftThreadsByThreadKey: {} });
+    },
+  };
+}
+
+const image = (name: string) => page.getByRole("img", { name, exact: true });
+
+// Browser tests load no app CSS, so the dialog's fixed inert backdrop covers its
+// unstyled popup and pointer clicks never reach it; click through the DOM instead.
+async function click(name: string | RegExp) {
+  const button = page.getByRole("button", { name, exact: typeof name === "string" });
+  await expect.element(button).toBeInTheDocument();
+  await act(() => (button.element() as HTMLButtonElement).click());
+}
+
+async function startEditing() {
+  await click(/Edit annotations/);
+  await expect.element(page.getByLabelText("Image annotation editor")).toBeInTheDocument();
+}
+
+it("saves edited annotations before moving and restores each image's draft on wraparound", async () => {
+  using fixture = setup();
+  const { close, dialog } = fixture;
+  await using _screen = await render(dialog);
+  await startEditing();
+  await click("Delete annotation 1");
+  await click("Next media");
+  await expect.element(image("02.png")).toBeInTheDocument();
+  expect(draft()?.images[0]?.annotations).toEqual([]);
+  await expect.element(page.getByLabelText("Image annotation editor")).toBeInTheDocument();
+  await click("Next media");
+  await expect.element(image("03.png")).toBeInTheDocument();
+  await click("Next media");
+  await expect.element(image("01.png")).toBeInTheDocument();
+  await expect.element(page.getByLabelText("Comment 1")).not.toBeInTheDocument();
+  await click("Previous media");
+  await expect.element(image("03.png")).toBeInTheDocument();
+  expect(close).not.toHaveBeenCalled();
+  expect(draft()?.images).toHaveLength(1);
+});
+
+it("keeps the current image and edits when its attachment is removed, then allows retry", async () => {
+  using fixture = setup();
+  const { close, dialog, restore } = fixture;
+  await using _screen = await render(dialog);
+  await startEditing();
+  await userEvent.fill(page.getByRole("textbox", { name: "Comment 1" }), "Updated comment");
+  useComposerDraftStore.getState().removeImage(target, "source");
+  await click("Next media");
+  await vi.waitFor(() =>
+    expect(page.getByRole("alert").element().textContent).toContain(
+      "This image is no longer attached",
+    ),
+  );
+  await expect.element(image("01.png")).toBeInTheDocument();
+  expect(close).not.toHaveBeenCalled();
+  restore();
+  await click("Next media");
+  await expect.element(image("02.png")).toBeInTheDocument();
+  expect(draft()?.images[0]?.annotations?.[0]?.comment).toBe("Updated comment");
+});
+
+it("lets the reader discard unsaved edits after an attachment disappears and continue without reloading", async () => {
+  using fixture = setup();
+  const { close, dialog } = fixture;
+  await using _screen = await render(dialog);
+  await startEditing();
+  await userEvent.fill(page.getByRole("textbox", { name: "Comment 1" }), "Unsaved comment");
+  useComposerDraftStore.getState().removeImage(target, "source");
+  await click("Next media");
+  await vi.waitFor(() =>
+    expect(page.getByRole("alert").element().textContent).toContain(
+      "This image is no longer attached",
+    ),
+  );
+  await click(/Discard unsaved changes/);
+  await expect.element(page.getByLabelText("Image annotation editor")).not.toBeInTheDocument();
+  await expect
+    .poll(
+      () => document.querySelector('[aria-label="Saved annotation comments"]')?.textContent ?? "",
+    )
+    .toContain(mark.comment);
+  await click("Next media");
+  await expect.element(image("02.png")).toBeInTheDocument();
+  await click("Close image preview");
+  expect(close).toHaveBeenCalledOnce();
+  expect(draft()?.images ?? []).toHaveLength(0);
+});
+
+it("Escape saves edited annotation comments before closing the preview", async () => {
+  using fixture = setup();
+  const { close, dialog } = fixture;
+  await using _screen = await render(dialog);
+  await startEditing();
+  const comment = page.getByRole("textbox", { name: "Comment 1" });
+  await userEvent.fill(comment, "Updated comment");
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(close).toHaveBeenCalledOnce());
+  expect(draft()?.images[0]?.annotations).toEqual([
+    expect.objectContaining({ comment: "Updated comment" }),
+  ]);
+});
 
 describe("ExpandedImageDialog", () => {
   it("cancels unfinished images when advancing and closing the gallery", async () => {

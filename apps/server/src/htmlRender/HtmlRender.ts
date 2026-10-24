@@ -44,8 +44,9 @@ import * as PreviewBrowser from "../preview/PreviewBrowser.ts";
 import * as PreviewBrowserHost from "../preview/PreviewBrowserHost.ts";
 
 const MIB = 1024 * 1024;
-const MAX_IMAGE_BYTES = 10 * MIB;
+const MAX_IMAGE_BYTES = 64 * MIB;
 const MAX_PAGE_BYTES = 25 * MIB;
+const MAX_INLINED_PAGE_BYTES = 256 * MIB;
 const HTML_FILE_EXTENSION = /\.html?$/i;
 // Like the image check, judge the bytes: a renamed .env or key does not start like a page.
 const HTML_DOCUMENT_START = /^\s*<(?:!doctype\s+html|html)[\s>]/i;
@@ -111,7 +112,7 @@ export class HtmlRenderPageTooLargeError extends Schema.TaggedError<HtmlRenderPa
   { sizeBytes: Schema.Number },
 ) {
   override get message(): string {
-    return `With its images inlined the page is ${formatMib(this.sizeBytes)}; the limit is ${formatMib(MAX_PAGE_BYTES)}. Use smaller images.`;
+    return `With its images inlined the page is ${formatMib(this.sizeBytes)}; the limit is ${formatMib(MAX_INLINED_PAGE_BYTES)}. Use smaller images.`;
   }
 }
 
@@ -453,7 +454,7 @@ const inlineLocalImages = Effect.fn("HtmlRender.inlineLocalImages")(function* (
           Math.ceil(size / 3) * 4 -
           Buffer.byteLength(html.slice(reference.start, reference.end));
   }, Buffer.byteLength(html));
-  if (pageBytes > MAX_PAGE_BYTES) {
+  if (pageBytes > MAX_INLINED_PAGE_BYTES) {
     return yield* new HtmlRenderPageTooLargeError({ sizeBytes: pageBytes });
   }
   // Files can grow after stat; bound each read and stop when accumulated images cannot fit.
@@ -475,7 +476,7 @@ const inlineLocalImages = Effect.fn("HtmlRender.inlineLocalImages")(function* (
           });
         }
         readBytes += Math.ceil(bytes.byteLength / 3) * 4;
-        if (readBytes > MAX_PAGE_BYTES) {
+        if (readBytes > MAX_INLINED_PAGE_BYTES) {
           return yield* new HtmlRenderPageTooLargeError({ sizeBytes: readBytes });
         }
         return [{ path: file.path, bytes }];
@@ -502,7 +503,7 @@ const inlineLocalImages = Effect.fn("HtmlRender.inlineLocalImages")(function* (
   parts.push(html.slice(cursor));
   const inlined = parts.join("");
   const inlinedBytes = Buffer.byteLength(inlined);
-  if (inlinedBytes > MAX_PAGE_BYTES) {
+  if (inlinedBytes > MAX_INLINED_PAGE_BYTES) {
     return yield* new HtmlRenderPageTooLargeError({ sizeBytes: inlinedBytes });
   }
   return {
