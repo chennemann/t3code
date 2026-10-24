@@ -22614,6 +22614,24 @@
   "3008242ca6137041": [["count"], " anteckningar. Öppna bilden för att visa eller redigera"],
   "8b18443fa1bb1935": "Det gick inte att förbereda bildanteckningarna.",
   "64bbd16ced02946f": "Sparade bildanteckningar",
+  "d5401df248fc76a3": ["Redo att parkoppla med ", ["name"], "."],
+  "86e096ea9cb28b35": "Redo att parkoppla med valt certifikat.",
+  "67ec231c0abd5b4d": "TLS-anslutningen är klar. Inget klientcertifikatval sparades.",
+  "d188b1ac393127e5": "Väljer certifikat…",
+  "32be1b50f4ce2c31": "Välj klientcertifikat…",
+  "44eefcc2c019215f": "Om servern kräver ett klientcertifikat väljer du ett före parkoppling. Installera först din .p12 eller .pfx på den här datorn.",
+  "95e0ae9fc35d23f5": "Det gick inte att glömma klientcertifikatet.",
+  "9665db9756ab802e": ["Går ut ", ["date"]],
+  "1bcbb2c6dc26ad01": [
+    "T3 Code startar om för att rensa befintliga certifikatsessioner för ",
+    ["origin"],
+    ". Du väljer ett certifikat nästa gång servern begär ett. Det installerade certifikatet finns kvar på datorn."
+  ],
+  "07ac231bd0c1f7aa": "Glöm och starta om",
+  "ff8a3e07f7f1ddb3": "När en server begär ett klientcertifikat väljer du ett som är installerat på datorn. Sparade val gäller bara den här T3 Code-installationen och serverns exakta adress och port.",
+  "cb053078f01f815a": "Inga sparade certifikat. Använd Välj klientcertifikat när du lägger till en miljö för att välja före parkoppling.",
+  "e7537980f5d59fce": "Glöm…",
+  "db290991043b6b62": "Glömma certifikatet och starta om?",
   "a05b54f0dc0288c9": "Välj skal för nya terminalsessioner. Lämna tomt för plattformens standard.",
   "0f995bb419e23078": "Återställ terminalskal",
   "4f51f4cb0e18e608": "Sökväg till terminalskal",
@@ -22623,5 +22641,6 @@
   "e55e993c46080291": "Kommentera",
   "26c2b3f1a0eb84d8": "Zooma",
   "049e7606a0eef612": "Kommentera",
-  "f360330ab9e9c66b": "Terminalskal"
+  "f360330ab9e9c66b": "Terminalskal",
+  "09a8ce6389948bd0": "Klientcertifikat"
 }

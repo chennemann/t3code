@@ -22777,6 +22777,24 @@
   "3008242ca6137041": [["count"], " anotações. Abra a imagem para ver ou editar"],
   "8b18443fa1bb1935": "Não foi possível preparar as anotações da imagem.",
   "64bbd16ced02946f": "Anotações de imagem salvas",
+  "d5401df248fc76a3": ["Pronto para parear usando ", ["name"], "."],
+  "86e096ea9cb28b35": "Pronto para parear usando o certificado selecionado.",
+  "67ec231c0abd5b4d": "Conexão TLS pronta. Nenhuma escolha de certificado de cliente foi salva.",
+  "d188b1ac393127e5": "Escolhendo certificado…",
+  "32be1b50f4ce2c31": "Escolher certificado de cliente…",
+  "44eefcc2c019215f": "Se este servidor exigir um certificado de cliente, escolha um antes de parear. Primeiro instale seu .p12 ou .pfx neste computador.",
+  "95e0ae9fc35d23f5": "Não foi possível esquecer o certificado de cliente.",
+  "9665db9756ab802e": ["Expira em ", ["date"]],
+  "1bcbb2c6dc26ad01": [
+    "O T3 Code será reiniciado para limpar as sessões de certificado existentes de ",
+    ["origin"],
+    ". Você escolherá um certificado na próxima solicitação deste servidor. O certificado instalado permanece no computador."
+  ],
+  "07ac231bd0c1f7aa": "Esquecer e reiniciar",
+  "ff8a3e07f7f1ddb3": "Quando um servidor solicitar um certificado de cliente, escolha um instalado neste computador. As escolhas salvas valem apenas para esta instalação do T3 Code e para o endereço e a porta exatos do servidor.",
+  "cb053078f01f815a": "Nenhum certificado salvo. Use Escolher certificado de cliente ao adicionar um ambiente para selecioná-lo antes de parear.",
+  "e7537980f5d59fce": "Esquecer…",
+  "db290991043b6b62": "Esquecer este certificado e reiniciar?",
   "a05b54f0dc0288c9": "Escolha o shell para novas sessões de terminal. Deixe vazio para usar o padrão da plataforma.",
   "0f995bb419e23078": "Redefinir shell do terminal",
   "4f51f4cb0e18e608": "Caminho do shell do terminal",
@@ -22786,5 +22804,6 @@
   "e55e993c46080291": "Anotar",
   "26c2b3f1a0eb84d8": "Ampliar",
   "049e7606a0eef612": "Anotar",
-  "f360330ab9e9c66b": "Shell do terminal"
+  "f360330ab9e9c66b": "Shell do terminal",
+  "09a8ce6389948bd0": "Certificados de cliente"
 }

@@ -22872,6 +22872,24 @@
   "3008242ca6137041": [["count"], " annotations. Ouvrez l’image pour les consulter ou modifier"],
   "8b18443fa1bb1935": "Impossible de préparer les annotations d’image.",
   "64bbd16ced02946f": "Annotations d’image enregistrées",
+  "d5401df248fc76a3": ["Prêt à associer avec ", ["name"], "."],
+  "86e096ea9cb28b35": "Prêt à associer avec le certificat sélectionné.",
+  "67ec231c0abd5b4d": "Connexion TLS prête. Aucun choix de certificat client enregistré.",
+  "d188b1ac393127e5": "Sélection du certificat…",
+  "32be1b50f4ce2c31": "Choisir un certificat client…",
+  "44eefcc2c019215f": "Si ce serveur exige un certificat client, choisissez-en un avant l’association. Installez d’abord votre fichier .p12 ou .pfx sur cet ordinateur.",
+  "95e0ae9fc35d23f5": "Impossible d’oublier le certificat client.",
+  "9665db9756ab802e": ["Expire le ", ["date"]],
+  "1bcbb2c6dc26ad01": [
+    "T3 Code redémarrera pour effacer les sessions de certificat existantes de ",
+    ["origin"],
+    ". Vous choisirez un certificat à la prochaine demande de ce serveur. Le certificat installé reste sur votre ordinateur."
+  ],
+  "07ac231bd0c1f7aa": "Oublier et redémarrer",
+  "ff8a3e07f7f1ddb3": "Lorsqu’un serveur demande un certificat client, choisissez-en un installé sur cet ordinateur. Les choix mémorisés ne s’appliquent qu’à cette installation de T3 Code et à l’adresse et au port exacts du serveur.",
+  "cb053078f01f815a": "Aucun certificat mémorisé. Utilisez Choisir un certificat client lors de l’ajout d’un environnement pour en sélectionner un avant l’association.",
+  "e7537980f5d59fce": "Oublier…",
+  "db290991043b6b62": "Oublier ce certificat et redémarrer ?",
   "a05b54f0dc0288c9": "Choisissez le shell des nouvelles sessions de terminal. Laissez vide pour utiliser celui de la plateforme.",
   "0f995bb419e23078": "Réinitialiser le shell du terminal",
   "4f51f4cb0e18e608": "Chemin du shell du terminal",
@@ -22881,5 +22899,6 @@
   "e55e993c46080291": "Annoter",
   "26c2b3f1a0eb84d8": "Zoomer",
   "049e7606a0eef612": "Annoter",
-  "f360330ab9e9c66b": "Shell du terminal"
+  "f360330ab9e9c66b": "Shell du terminal",
+  "09a8ce6389948bd0": "Certificats clients"
 }

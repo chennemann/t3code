@@ -24407,5 +24407,24 @@
   "59ae10808930d0f5": "Czynność otwierania obrazu",
   "e55e993c46080291": "Dodaj adnotacje",
   "26c2b3f1a0eb84d8": "Powiększ",
-  "049e7606a0eef612": "Dodaj adnotacje"
+  "049e7606a0eef612": "Dodaj adnotacje",
+  "d5401df248fc76a3": ["Gotowe do parowania przy użyciu ", ["name"], "."],
+  "86e096ea9cb28b35": "Gotowe do parowania przy użyciu wybranego certyfikatu.",
+  "67ec231c0abd5b4d": "Połączenie TLS jest gotowe. Nie zapisano wyboru certyfikatu klienta.",
+  "d188b1ac393127e5": "Wybieranie certyfikatu…",
+  "32be1b50f4ce2c31": "Wybierz certyfikat klienta…",
+  "44eefcc2c019215f": "Jeśli serwer wymaga certyfikatu klienta, wybierz go przed parowaniem. Najpierw zainstaluj plik .p12 lub .pfx na tym komputerze.",
+  "95e0ae9fc35d23f5": "Nie można usunąć zapamiętanego certyfikatu klienta.",
+  "9665db9756ab802e": ["Wygasa ", ["date"]],
+  "1bcbb2c6dc26ad01": [
+    "T3 Code uruchomi się ponownie, aby wyczyścić sesje certyfikatu dla ",
+    ["origin"],
+    ". Wybierzesz certyfikat, gdy serwer ponownie o niego poprosi. Zainstalowany certyfikat pozostanie na komputerze."
+  ],
+  "07ac231bd0c1f7aa": "Zapomnij i uruchom ponownie",
+  "ff8a3e07f7f1ddb3": "Gdy serwer poprosi o certyfikat klienta, wybierz certyfikat zainstalowany na tym komputerze. Zapamiętane wybory dotyczą tylko tej instalacji T3 Code oraz dokładnego adresu i portu serwera.",
+  "cb053078f01f815a": "Brak zapamiętanych certyfikatów. Podczas dodawania środowiska użyj opcji Wybierz certyfikat klienta, aby wybrać go przed parowaniem.",
+  "e7537980f5d59fce": "Zapomnij…",
+  "db290991043b6b62": "Zapomnieć ten certyfikat i uruchomić ponownie?",
+  "09a8ce6389948bd0": "Certyfikaty klienta"
 }

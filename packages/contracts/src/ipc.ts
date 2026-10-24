@@ -1123,6 +1123,16 @@ export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
 export const SystemSettingsPaneSchema = Schema.Literals(["full-disk-access"]);
 export type SystemSettingsPane = typeof SystemSettingsPaneSchema.Type;
 
+export const DesktopClientCertificatePreferenceSchema = Schema.Struct({
+  origin: Schema.String,
+  fingerprint: Schema.String,
+  subjectName: Schema.String,
+  issuerName: Schema.String,
+  validExpiry: Schema.Number,
+});
+export type DesktopClientCertificatePreference =
+  typeof DesktopClientCertificatePreferenceSchema.Type;
+
 export interface DesktopBridge {
   getAppBranding: () => DesktopAppBranding | null;
   getDatabaseMigrationProgress?: () => Promise<DatabaseMigrationProgress | null>;
@@ -1159,6 +1169,9 @@ export interface DesktopBridge {
   getLocalEnvironmentBearerToken: () => Promise<string>;
   getClientSettings: () => Promise<ClientSettings | null>;
   setClientSettings: (settings: ClientSettings) => Promise<void>;
+  getClientCertificates?: () => Promise<readonly DesktopClientCertificatePreference[]>;
+  prepareClientCertificate?: (url: string) => Promise<DesktopClientCertificatePreference | null>;
+  forgetClientCertificate?: (origin: string) => Promise<void>;
   getConnectionCatalog: () => Promise<string | null>;
   setConnectionCatalog: (catalog: string, sshTunnelClaim?: string) => Promise<boolean>;
   discoverSshHosts: () => Promise<readonly DesktopDiscoveredSshHost[]>;
