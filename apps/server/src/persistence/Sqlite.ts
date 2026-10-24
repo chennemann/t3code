@@ -9,6 +9,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
+import { repairForkDatabase } from "../downstream/persistence/repairForkDatabase.ts";
+
 import {
   BUILD_MIGRATION_HEAD,
   checkMigrations,
@@ -64,7 +66,7 @@ const damagedDatabaseError = (dbPath: string, cause: SqlError.SqlError) =>
   });
 
 // CLI commands open the server's database from another process; migrating behind its owner changes the schema it runs on.
-const runMigrationsAsOwner = Effect.fn("SqlitePersistence.runMigrationsAsOwner")(function* () {
+const holdServerOwnership = Effect.gen(function* () {
   const { serverRuntimeStatePath } = yield* ServerConfig.ServerConfig;
   yield* ServerOwnership.holdServerOwnershipLock(serverRuntimeStatePath).pipe(
     Effect.catchTags({
@@ -72,15 +74,24 @@ const runMigrationsAsOwner = Effect.fn("SqlitePersistence.runMigrationsAsOwner")
         Effect.fail(new ServerOwnsDatabaseError({ stateDir })),
     }),
   );
+});
+
+const runMigrationsAsOwner = Effect.fn("SqlitePersistence.runMigrationsAsOwner")(function* () {
+  yield* holdServerOwnership;
   yield* runMigrations();
 }, Effect.scoped);
 
-const makeLayerSetup = <E, R>(migrate: Effect.Effect<unknown, E, R>) =>
+// The ledger check rejects the legacy fork's migration 63, so the repair precedes it.
+const makeLayerSetup = <E, R, E2, R2>(
+  migrate: Effect.Effect<unknown, E, R>,
+  repair: Effect.Effect<unknown, E2, R2>,
+) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
       const sql = yield* SqlClient.SqlClient;
       // CLI and server write from separate processes; wait rather than fail with SQLITE_BUSY.
       yield* sql`PRAGMA busy_timeout = 5000;`;
+      yield* repair;
       const { latest } = yield* checkMigrations();
       yield* sql`PRAGMA foreign_keys = ON;`;
       // Existing databases need doctor's offline VACUUM to add pointer maps for this mode.
@@ -112,7 +123,7 @@ const makeLayerSetup = <E, R>(migrate: Effect.Effect<unknown, E, R>) =>
     }).pipe(Effect.withSpan("Sqlite.setup")),
   );
 
-const layerSetup = makeLayerSetup(runMigrations());
+const layerSetup = makeLayerSetup(runMigrations(), repairForkDatabase());
 
 const makeLayerFromPath = <E, R>(makeSetup: (dbPath: string) => Layer.Layer<never, E, R>) =>
   Effect.fn("makeSqlitePersistenceLive")(function* (dbPath: string) {
@@ -184,5 +195,7 @@ export const layerConfig = makeLayerConfig(layerFromPath);
 
 /** For CLI commands: pending migrations run only while no server owns the T3 home. */
 export const layerCliConfig = makeLayerConfig(
-  makeLayerFromPath(() => makeLayerSetup(runMigrationsAsOwner())),
+  makeLayerFromPath(() =>
+    makeLayerSetup(runMigrationsAsOwner(), Effect.scoped(repairForkDatabase(holdServerOwnership))),
+  ),
 );
