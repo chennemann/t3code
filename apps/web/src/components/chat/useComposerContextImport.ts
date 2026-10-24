@@ -230,6 +230,10 @@ export function useComposerContextImport(input: {
             sizeBytes: file.size,
             previewUrl: "",
             file,
+            ...(record.annotations?.length ? { annotations: record.annotations } : {}),
+            ...(record.burnedAnnotationCount
+              ? { burnedAnnotationCount: record.burnedAnnotationCount }
+              : {}),
             ...(record.source ? { source: record.source } : {}),
           }
         : null;
