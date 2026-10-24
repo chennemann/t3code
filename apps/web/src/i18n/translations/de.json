@@ -13393,5 +13393,9 @@
   "bb1270b2126e33f3": ["Auf ", ["count"], " Umgebungen"],
   "7411bdeb7cecff5d": ["Alle anderen Clients auf ", ["environment"], " abmelden?"],
   "a3ba97233cdeb61c": ["Alle anderen Clients auf ", ["count"], " Umgebungen abmelden?"],
-  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."]
+  "5effc6199cade99e": ["Verknüpfungen von anderen Rechnern funktionieren dann nicht mehr: ", ["machines"], "."],
+  "a05b54f0dc0288c9": "Wählen Sie die Shell für neue Terminalsitzungen. Leer lassen verwendet den Plattformstandard.",
+  "0f995bb419e23078": "Terminal-Shell zurücksetzen",
+  "4f51f4cb0e18e608": "Pfad zur Terminal-Shell",
+  "f360330ab9e9c66b": "Terminal-Shell"
 }

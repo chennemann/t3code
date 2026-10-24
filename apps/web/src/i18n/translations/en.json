@@ -12605,5 +12605,9 @@
   "bb1270b2126e33f3": ["On ", ["count"], " environments"],
   "7411bdeb7cecff5d": ["Sign out all other clients on ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Sign out all other clients on ", ["count"], " environments?"],
-  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."]
+  "5effc6199cade99e": ["Links from other machines stop working: ", ["machines"], "."],
+  "a05b54f0dc0288c9": "Pick the shell used for newly created terminal sessions. Leave empty for the platform default.",
+  "0f995bb419e23078": "Reset terminal shell",
+  "4f51f4cb0e18e608": "Terminal shell path",
+  "f360330ab9e9c66b": "Terminal shell"
 }

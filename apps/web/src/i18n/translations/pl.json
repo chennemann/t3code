@@ -13953,5 +13953,9 @@
   "bb1270b2126e33f3": ["W środowiskach: ", ["count"]],
   "7411bdeb7cecff5d": ["Wylogować wszystkich pozostałych klientów na ", ["environment"], "?"],
   "a3ba97233cdeb61c": ["Wylogować wszystkich pozostałych klientów w środowiskach (", ["count"], ")?"],
-  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."]
+  "5effc6199cade99e": ["Połączenia z innych komputerów przestaną działać: ", ["machines"], "."],
+  "a05b54f0dc0288c9": "Wybierz powłokę dla nowych sesji terminala. Pozostaw puste, aby użyć domyślnej powłoki systemu.",
+  "0f995bb419e23078": "Zresetuj powłokę terminala",
+  "4f51f4cb0e18e608": "Ścieżka powłoki terminala",
+  "f360330ab9e9c66b": "Powłoka terminala"
 }

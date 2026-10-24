@@ -13198,5 +13198,9 @@
   "bb1270b2126e33f3": ["Sur ", ["count"], " environnements"],
   "7411bdeb7cecff5d": ["Déconnecter tous les autres clients sur ", ["environment"], " ?"],
   "a3ba97233cdeb61c": ["Déconnecter tous les autres clients sur ", ["count"], " environnements ?"],
-  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."]
+  "5effc6199cade99e": ["Les liens d’autres machines cessent de fonctionner : ", ["machines"], "."],
+  "a05b54f0dc0288c9": "Choisissez le shell des nouvelles sessions de terminal. Laissez vide pour utiliser celui de la plateforme.",
+  "0f995bb419e23078": "Réinitialiser le shell du terminal",
+  "4f51f4cb0e18e608": "Chemin du shell du terminal",
+  "f360330ab9e9c66b": "Shell du terminal"
 }

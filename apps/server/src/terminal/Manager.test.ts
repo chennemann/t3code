@@ -230,7 +230,7 @@ const historyLogPath = (logsDir: string, threadId = "thread-1") =>
   );
 
 interface CreateManagerOptions {
-  shellResolver?: () => string;
+  shellResolver?: Effect.Effect<string>;
   env?: NodeJS.ProcessEnv;
   subprocessInspector?: (terminalPid: number) => Effect.Effect<{
     readonly hasRunningSubprocess: boolean;
@@ -1317,7 +1317,7 @@ it.layer(
   it.effect("keeps a shell with a childless shell-named foreground job running on settle", () =>
     Effect.gen(function* () {
       const { manager, ptyAdapter } = yield* createManager(5, {
-        shellResolver: () => "/bin/bash",
+        shellResolver: Effect.succeed("/bin/bash"),
         processTable: Effect.succeed([
           { pid: 9000, ppid: 1, name: "bash" },
           { pid: 100, ppid: 9000, name: "bash" },
@@ -1335,7 +1335,7 @@ it.layer(
   it.effect("keeps a nested PowerShell running when its thread settles", () =>
     Effect.gen(function* () {
       const { manager } = yield* createManager(5, {
-        shellResolver: () => "powershell.exe",
+        shellResolver: Effect.succeed("powershell.exe"),
         processTable: Effect.succeed([
           { pid: 9000, ppid: 1, name: "powershell.exe" },
           { pid: 100, ppid: 9000, name: "powershell.exe" },
@@ -1556,7 +1556,7 @@ it.layer(
         // An idle check that starts before the last write sees it arrive during the check.
         let duringCheck: Effect.Effect<void> = Effect.void;
         const { manager, ptyAdapter, baseDir } = yield* createManager(5, {
-          shellResolver: () => "/bin/zsh",
+          shellResolver: Effect.succeed("/bin/zsh"),
           subprocessPollIntervalMs: 60_000,
           subprocessInspector: () =>
             Effect.suspend(() => duringCheck).pipe(
@@ -2063,7 +2063,7 @@ it.layer(
       const missingShell =
         platform === "win32" ? "C:\\definitely\\missing-shell.exe" : "/definitely/missing-shell -l";
       const { manager, ptyAdapter } = yield* createManager(5, {
-        shellResolver: () => missingShell,
+        shellResolver: Effect.succeed(missingShell),
       });
       ptyAdapter.spawnFailures.push(new Error("posix_spawnp failed."));
 
@@ -2579,7 +2579,7 @@ it.layer(
         ["win32", "pwsh.exe", POWERSHELL_ARGS],
       ] as const) {
         const { manager, ptyAdapter } = yield* createManager(5, {
-          shellResolver: () => shell,
+          shellResolver: Effect.succeed(shell),
         }).pipe(Effect.provide(layerWithHostPlatform(platform)));
         yield* manager.open(openInput());
         expect.soft(ptyAdapter.spawnInputs[0]?.args, `${platform} ${shell}`).toEqual(args);
@@ -2591,7 +2591,7 @@ it.layer(
     Effect.gen(function* () {
       for (const shell of ["/bin/zsh", "/opt/homebrew/bin/zsh"]) {
         const { manager, ptyAdapter } = yield* createManager(5, {
-          shellResolver: () => shell,
+          shellResolver: Effect.succeed(shell),
         }).pipe(Effect.provide(layerWithHostPlatform("darwin")));
         yield* manager.open(openInput());
         const args = ptyAdapter.spawnInputs[0]?.args ?? [];
