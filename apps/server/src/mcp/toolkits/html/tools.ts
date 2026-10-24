@@ -1,6 +1,7 @@
 import { OrchestratorMcpFailure } from "@t3tools/contracts/orchestratorMcp";
 import {
   HTML_RENDER_COLUMN_WIDTH,
+  HTML_RENDER_IMAGE_GUIDE,
   HTML_RENDER_LAYOUT_GUIDE,
   HTML_RENDER_MAX_FIT_HEIGHT,
   HTML_RENDER_MAX_HEIGHT,
@@ -28,6 +29,7 @@ const PAGE_RULES = [
   "Self-contained: inline <style> and <script>. Local images as absolute paths are inlined in full-access threads. Remote URLs load as-is.",
   "Relative paths do not load; embed fonts and other local files as data: URIs.",
   "Let content set height: vh, vb, vmax and their s/d/l variants are rejected; height:100% on html/body loops.",
+  HTML_RENDER_IMAGE_GUIDE,
 ].join(" ");
 
 export const HtmlPreviewTool = Tool.make("html_preview", {
