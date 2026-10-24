@@ -10,6 +10,8 @@ import * as SqlClient from "effect/sql/SqlClient";
 import * as SqlError from "effect/sql/SqlError";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 
+import { repairForkDatabase } from "../downstream/persistence/repairForkDatabase.ts";
+
 import {
   BUILD_MIGRATION_HEAD,
   checkMigrations,
@@ -65,7 +67,7 @@ const damagedDatabaseError = (dbPath: string, cause: SqlError.SqlError) =>
   });
 
 // CLI commands open the server's database from another process; migrating behind its owner changes the schema it runs on.
-const runMigrationsAsOwner = Effect.fn("SqlitePersistence.runMigrationsAsOwner")(function* () {
+const holdServerOwnership = Effect.gen(function* () {
   const { serverRuntimeStatePath } = yield* ServerConfig.ServerConfig;
   yield* ServerOwnership.holdServerOwnershipLock(serverRuntimeStatePath).pipe(
     Effect.catchTags({
@@ -73,6 +75,10 @@ const runMigrationsAsOwner = Effect.fn("SqlitePersistence.runMigrationsAsOwner")
         Effect.fail(new ServerOwnsDatabaseError({ stateDir })),
     }),
   );
+});
+
+const runMigrationsAsOwner = Effect.fn("SqlitePersistence.runMigrationsAsOwner")(function* () {
+  yield* holdServerOwnership;
   const sql = yield* SqlClient.SqlClient;
   // Existing databases need doctor's offline VACUUM to add pointer maps for this mode.
   const tables = yield* sql<{
@@ -91,8 +97,10 @@ export const lastSetup: { durationMs?: number; migrated?: boolean } = {};
 // Set when a database file starts to open, so the setup time includes the file check and the open.
 let openStartedAtMs: number | undefined;
 
-const makeLayerSetup = <E, R>(
+// The ledger check rejects the legacy fork's migration 63, so the repair precedes it.
+const makeLayerSetup = <E, R, E2, R2>(
   migrate: Effect.Effect<unknown, E, R>,
+  repair: Effect.Effect<unknown, E2, R2>,
   options?: { readonly cli?: boolean },
 ) =>
   Layer.effectDiscard(
@@ -103,6 +111,7 @@ const makeLayerSetup = <E, R>(
       openStartedAtMs = undefined;
       // CLI and server write from separate processes; wait rather than fail with SQLITE_BUSY.
       yield* sql`PRAGMA busy_timeout = 5000;`;
+      yield* repair;
       const { latest } = yield* checkMigrations();
       yield* sql`PRAGMA foreign_keys = ON;`;
       // FULL fsyncs every event commit; NORMAL syncs only at WAL checkpoints.
@@ -147,7 +156,7 @@ const makeLayerSetup = <E, R>(
     }).pipe(Effect.withSpan("Sqlite.setup")),
   );
 
-const layerSetup = makeLayerSetup(runMigrations());
+const layerSetup = makeLayerSetup(runMigrations(), repairForkDatabase());
 
 const makeLayerFromPath = <E, R>(
   makeSetup: (dbPath: string) => Layer.Layer<never, E, R>,
@@ -228,7 +237,13 @@ export const layerConfig = makeLayerConfig(layerFromPath);
 
 /** For CLI commands: pending migrations run only while no server owns the T3 home. */
 export const layerCliConfig = makeLayerConfig(
-  makeLayerFromPath(() => makeLayerSetup(runMigrationsAsOwner(), { cli: true }), {
-    workers: false,
-  }),
+  makeLayerFromPath(
+    () =>
+      makeLayerSetup(
+        runMigrationsAsOwner(),
+        Effect.scoped(repairForkDatabase(holdServerOwnership)),
+        { cli: true },
+      ),
+    { workers: false },
+  ),
 );

@@ -112,23 +112,37 @@ const latestRecordedMigrationId = Effect.gen(function* () {
 const layerT3Home = ServerConfig.layerTest(process.cwd(), { prefix: "t3-sqlite-cli-" });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("layerCliConfig", (it) => {
-  it.effect("does not migrate a T3 home a running server owns", () =>
-    Effect.gen(function* () {
-      const recorded = BUILD_MIGRATION_HEAD - 1;
-      yield* migrateTo(recorded);
-      yield* ownT3Home();
+  it.effect.each([false, true])(
+    "does not migrate an owned T3 home (planning fork: %s)",
+    (planningFork) =>
+      Effect.gen(function* () {
+        const recorded = planningFork ? 63 : BUILD_MIGRATION_HEAD - 1;
+        yield* migrateTo(planningFork ? 62 : recorded);
+        if (planningFork) {
+          const { dbPath } = yield* ServerConfig.ServerConfig;
+          yield* Effect.gen(function* () {
+            const sql = yield* SqlClient.SqlClient;
+            yield* sql`INSERT INTO effect_sql_migrations (migration_id, name) VALUES (63, 'WorkPlanningV2')`;
+          }).pipe(Effect.provide(NodeSqliteClient.layer({ filename: dbPath })));
+        }
+        yield* Effect.gen(function* () {
+          yield* ownT3Home();
 
-      const opened = yield* Effect.void.pipe(
-        Effect.provide(SqlitePersistence.layerCliConfig),
-        Effect.result,
-      );
+          const opened = yield* Effect.void.pipe(
+            Effect.provide(SqlitePersistence.layerCliConfig),
+            Effect.result,
+          );
 
-      assert.equal(yield* latestRecordedMigrationId, recorded);
-      assert.equal(opened._tag, "Failure");
-      if (opened._tag === "Failure") {
-        assert.instanceOf(opened.failure, SqlitePersistence.ServerOwnsDatabaseError);
-      }
-    }).pipe(Effect.scoped, Effect.provide(layerT3Home)),
+          assert.equal(yield* latestRecordedMigrationId, recorded);
+          assert.equal(opened._tag, "Failure");
+          if (opened._tag === "Failure") {
+            assert.instanceOf(opened.failure, SqlitePersistence.ServerOwnsDatabaseError);
+          }
+        }).pipe(Effect.scoped);
+
+        yield* Effect.void.pipe(Effect.provide(SqlitePersistence.layerCliConfig));
+        assert.equal(yield* latestRecordedMigrationId, BUILD_MIGRATION_HEAD);
+      }).pipe(Effect.scoped, Effect.provide(layerT3Home)),
   );
 
   it.effect("rejects a newer schema before changing the journal mode or clearing statistics", () =>
