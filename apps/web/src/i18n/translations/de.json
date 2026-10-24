@@ -23141,5 +23141,24 @@
   "59ae10808930d0f5": "Aktion beim Öffnen von Bildern",
   "e55e993c46080291": "Kommentieren",
   "26c2b3f1a0eb84d8": "Zoomen",
-  "049e7606a0eef612": "Kommentieren"
+  "049e7606a0eef612": "Kommentieren",
+  "d5401df248fc76a3": ["Bereit zum Koppeln mit ", ["name"], "."],
+  "86e096ea9cb28b35": "Bereit zum Koppeln mit dem ausgewählten Zertifikat.",
+  "67ec231c0abd5b4d": "TLS-Verbindung bereit. Keine Clientzertifikat-Auswahl gespeichert.",
+  "d188b1ac393127e5": "Zertifikat wird ausgewählt…",
+  "32be1b50f4ce2c31": "Clientzertifikat auswählen…",
+  "44eefcc2c019215f": "Falls dieser Server ein Clientzertifikat benötigt, wählen Sie es vor dem Koppeln aus. Installieren Sie zuerst Ihre .p12- oder .pfx-Datei auf diesem Computer.",
+  "95e0ae9fc35d23f5": "Das Clientzertifikat konnte nicht vergessen werden.",
+  "9665db9756ab802e": ["Läuft am ", ["date"], " ab"],
+  "1bcbb2c6dc26ad01": [
+    "T3 Code startet neu, um bestehende Zertifikatsitzungen für ",
+    ["origin"],
+    " zu löschen. Beim nächsten Anfordern durch diesen Server wählen Sie erneut ein Zertifikat. Das installierte Zertifikat bleibt auf Ihrem Computer."
+  ],
+  "07ac231bd0c1f7aa": "Vergessen und neu starten",
+  "ff8a3e07f7f1ddb3": "Wenn ein Server ein Clientzertifikat anfordert, wählen Sie eines auf diesem Computer aus. Gespeicherte Auswahlen gelten nur für diese T3 Code-Installation und die genaue Serveradresse samt Port.",
+  "cb053078f01f815a": "Keine gespeicherten Zertifikate. Wählen Sie beim Hinzufügen einer Umgebung vor dem Koppeln „Clientzertifikat auswählen“.",
+  "e7537980f5d59fce": "Vergessen…",
+  "db290991043b6b62": "Dieses Zertifikat vergessen und neu starten?",
+  "09a8ce6389948bd0": "Clientzertifikate"
 }

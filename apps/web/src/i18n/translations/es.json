@@ -23066,5 +23066,24 @@
   "59ae10808930d0f5": "Acción al abrir imágenes",
   "e55e993c46080291": "Anotar",
   "26c2b3f1a0eb84d8": "Ampliar",
-  "049e7606a0eef612": "Anotar"
+  "049e7606a0eef612": "Anotar",
+  "d5401df248fc76a3": ["Listo para emparejar con ", ["name"], "."],
+  "86e096ea9cb28b35": "Listo para emparejar con el certificado seleccionado.",
+  "67ec231c0abd5b4d": "Conexión TLS lista. No se guardó ninguna selección de certificado de cliente.",
+  "d188b1ac393127e5": "Seleccionando certificado…",
+  "32be1b50f4ce2c31": "Elegir certificado de cliente…",
+  "44eefcc2c019215f": "Si este servidor requiere un certificado de cliente, elige uno antes de emparejar. Instala primero tu .p12 o .pfx en este equipo.",
+  "95e0ae9fc35d23f5": "No se pudo olvidar el certificado de cliente.",
+  "9665db9756ab802e": ["Caduca el ", ["date"]],
+  "1bcbb2c6dc26ad01": [
+    "T3 Code se reiniciará para borrar las sesiones de certificado existentes de ",
+    ["origin"],
+    ". Elegirás un certificado la próxima vez que este servidor lo solicite. El certificado instalado permanece en tu equipo."
+  ],
+  "07ac231bd0c1f7aa": "Olvidar y reiniciar",
+  "ff8a3e07f7f1ddb3": "Cuando un servidor solicite un certificado de cliente, elige uno instalado en este equipo. Las selecciones guardadas solo se aplican a esta instalación de T3 Code y a la dirección y puerto exactos del servidor.",
+  "cb053078f01f815a": "No hay certificados guardados. Usa Elegir certificado de cliente al añadir un entorno para seleccionarlo antes de emparejar.",
+  "e7537980f5d59fce": "Olvidar…",
+  "db290991043b6b62": "¿Olvidar este certificado y reiniciar?",
+  "09a8ce6389948bd0": "Certificados de cliente"
 }
