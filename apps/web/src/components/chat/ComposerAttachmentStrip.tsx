@@ -66,6 +66,7 @@ import {
   SNAP_SHOT_ATTACHMENT_FRAME_CLASS,
   SnapShotAttachmentDetails,
 } from "./SnapShotAttachmentDetails";
+import { ImageAnnotationIndicator } from "./ImageAnnotationIndicator";
 import { prepareVideoFirstFrame } from "../../lib/videoFirstFrame";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { useAssetUrlState } from "../../assets/assetUrls";
@@ -290,6 +291,7 @@ export function ComposerAttachmentMediaRow({
                       image.id,
                       onCopySnapshot,
                       onSaveImageEdit,
+                      { fromComposer: true },
                     );
                     if (!preview) return;
                     onExpandImage(preview);
@@ -317,6 +319,7 @@ export function ComposerAttachmentMediaRow({
               ) : (
                 <ComposerImageFallback />
               )}
+              <ImageAnnotationIndicator count={ready?.annotations?.length ?? 0} />
               {source?.kind === "snap-shot" ? (
                 <SnapShotAttachmentDetails
                   source={source}
@@ -694,6 +697,7 @@ export function ComposerRestingImagePreviews({
               image.id,
               onCopySnapshot,
               onSaveImageEdit,
+              { fromComposer: true },
             );
             if (preview) onExpandImage(preview);
           }}
@@ -730,6 +734,7 @@ export function ComposerRestingImagePreviews({
               className="m-auto size-3.5"
             />
           )}
+          <ImageAnnotationIndicator count={image.annotations?.length ?? 0} />
         </button>
       ))}
       {counts.overflowCount > 0 ? (

@@ -2,6 +2,7 @@ import { memo, useRef, useState, type ReactNode, type KeyboardEvent } from "reac
 import { flushSync } from "react-dom";
 import { useGT } from "gt-react";
 import {
+  CircleIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   ImageIcon,
@@ -43,9 +44,16 @@ import { mediaReferenceFileName } from "@t3tools/client-runtime/media-reference"
 import { mediaMimeType, mediaMimeTypeFromExtension } from "@t3tools/shared/mediaPreview";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+import { ImageAnnotationEditor, type ImageAnnotationEditorHandle } from "./ImageAnnotationEditor";
+import { attachImageAnnotation } from "../../lib/attachImageAnnotation";
+import type { ComposerThreadTarget } from "../../composerDraftStore";
+import type { ImageAnnotation } from "../../lib/imageAnnotations";
+import { useClientSettings } from "../../hooks/useSettings";
+
 interface ExpandedImageDialogProps {
   preview: ExpandedImagePreview;
   onClose: () => void;
+  composerTarget?: ComposerThreadTarget | undefined;
   onAttachFile?: AttachPreviewFile | undefined;
 }
 
@@ -132,8 +140,34 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
   preview,
   onClose,
   onAttachFile,
+  composerTarget,
 }: ExpandedImageDialogProps) {
   const gt = useGT();
+  const imageOpenAction = useClientSettings((settings) => settings.imageOpenAction);
+  const [annotating, setAnnotating] = useState(() =>
+    Boolean(
+      composerTarget &&
+      !preview.annotationDisabled &&
+      preview.images[preview.index]?.type !== "video" &&
+      imageOpenAction === "annotate",
+    ),
+  );
+  const [annotationBusy, setAnnotationBusy] = useState(false);
+  const [annotationInitialMarks, setAnnotationInitialMarks] = useState<
+    ReadonlyArray<ImageAnnotation>
+  >(
+    () =>
+      preview.images[preview.index]?.annotations?.slice(
+        preview.images[preview.index]?.burnedAnnotationCount ?? 0,
+      ) ?? [],
+  );
+  const annotationDrafts = useRef(new Map<string, ImageAnnotation[]>());
+  const [savedAnnotations, setSavedAnnotations] = useState<
+    Record<string, ReadonlyArray<ImageAnnotation>>
+  >({});
+  const savedComposerIds = useRef(new Map<string, string>());
+  const closeDestination = useRef<"close" | "zoom">("close");
+  const annotationEditorRef = useRef<ImageAnnotationEditorHandle>(null);
   const [imageOffset, setImageOffset] = useState(0);
   const [failedImageSrc, setFailedImageSrc] = useState<string | null>(null);
   const [accessibilityDetailsSrc, setAccessibilityDetailsSrc] = useState<string | null>(null);
@@ -186,6 +220,10 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
             : {}),
         }
       : previewItem;
+  const visibleAnnotations = item?.src
+    ? (savedAnnotations[item.src] ?? item.annotations)
+    : undefined;
+  const priorAnnotations = item?.annotations?.slice(0, item.burnedAnnotationCount ?? 0) ?? [];
   const source: MediaActionSource = item?.actionsSource ?? {
     kind: item?.type === "video" ? "video" : "image",
     name: item?.name ?? gt`Media`,
@@ -222,7 +260,17 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
     setImageOffset((current) => current + direction);
   };
 
+  const requestClose = () => {
+    if (annotationBusy) return;
+    if (annotating) {
+      void annotationEditorRef.current?.close();
+    } else {
+      close();
+    }
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (annotating) return;
     if (event.defaultPrevented || isContextMenuOpen() || event.target instanceof HTMLVideoElement)
       return;
     if (!editing && zoomableImageRef.current?.pan(event.key)) {
@@ -276,7 +324,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
           if (eventDetails.reason === "escape-key") cancelEdit();
           return;
         }
-        close();
+        if (annotating || annotationBusy) eventDetails.cancel();
+        requestClose();
       }}
     >
       <DialogPopup
@@ -298,13 +347,51 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
         }}
         onClick={(event) => {
           if (emptyAreaPressRef.current && event.target === event.currentTarget && !editing)
-            close();
+            requestClose();
           emptyAreaPressRef.current = false;
         }}
       >
         <DialogTitle className="sr-only">
           {isVideo ? gt`Expanded video preview` : gt`Expanded image preview`}
         </DialogTitle>
+        {annotating && item.src && composerTarget ? (
+          <ImageAnnotationEditor
+            ref={annotationEditorRef}
+            key={item.src}
+            src={item.src}
+            name={item.name}
+            initialMarks={annotationInitialMarks}
+            priorMarks={priorAnnotations}
+            onDraftChange={(marks) => {
+              if (item.src) annotationDrafts.current.set(item.src, marks);
+            }}
+            onBusyChange={setAnnotationBusy}
+            onDiscard={close}
+            onApply={async ({ annotations, changed }) => {
+              const savedMarks = [...priorAnnotations, ...annotations];
+              const destination = closeDestination.current;
+              closeDestination.current = "close";
+              const id = changed
+                ? await attachImageAnnotation(
+                    composerTarget,
+                    {
+                      src: item.src!,
+                      name: item.name,
+                      burnedAnnotationCount: item.burnedAnnotationCount,
+                    },
+                    savedMarks,
+                    item.composerImageId ?? savedComposerIds.current.get(item.src!),
+                  )
+                : undefined;
+              if (id) savedComposerIds.current.set(item.src!, id);
+              setSavedAnnotations((saved) => ({ ...saved, [item.src!]: savedMarks }));
+              if (destination === "zoom") {
+                setAnnotating(false);
+              } else close();
+            }}
+          />
+        ) : (
+          <>
         {editing && (
           <div className="absolute end-0 top-0 z-20">
             <Button
@@ -435,6 +522,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                 src={item.src}
                 name={item.name}
                 mimeType={itemMimeType(item)}
+                annotations={visibleAnnotations}
+                burnedAnnotationCount={item.burnedAnnotationCount}
                 onError={() => {
                   setFailedImageSrc(item.src);
                   setEditing(false);
@@ -455,6 +544,45 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
                 }
               />
             )}
+                {composerTarget &&
+                  !preview.annotationDisabled &&
+                  item.type !== "video" &&
+                  item.src &&
+                  failedImageSrc !== item.src &&
+                  !showingAccessibilityDetails && !editing && (
+                    <div className="mt-3 flex justify-center">
+                      <Button
+                        variant="overlay"
+                        size="sm"
+                        onClick={() => {
+                          setAnnotationInitialMarks(
+                            annotationDrafts.current.get(item.src!) ??
+                              item.annotations?.slice(item.burnedAnnotationCount ?? 0) ??
+                              [],
+                          );
+                          setAnnotating(true);
+                        }}
+                      >
+                        <CircleIcon />
+                        {(visibleAnnotations?.length ?? 0) > priorAnnotations.length
+                          ? gt`Edit annotations`
+                          : gt`Annotate image`}
+                      </Button>
+                    </div>
+                  )}
+                {visibleAnnotations?.length && item.type !== "video" ? (
+                  <aside
+                    aria-label={gt`Saved annotation comments`}
+                    className="absolute right-0 bottom-16 z-20 max-h-48 w-72 max-w-[85vw] space-y-2 overflow-auto rounded-lg border border-border bg-background p-3 text-sm text-foreground shadow-lg"
+                  >
+                    {visibleAnnotations.map((mark, index) => (
+                      <p key={mark.id} className="whitespace-pre-wrap break-words">
+                        <span className="font-semibold text-image-annotation">{index + 1}.</span>{" "}
+                        {mark.comment || gt`No comment`}
+                      </p>
+                    ))}
+                  </aside>
+                ) : null}
           </div>
         </MediaActions>
         {imageCount > 1 && (
@@ -470,6 +598,8 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
             <ChevronRightIcon className="size-5" />
           </Button>
         )}
+          </>
+        )}
       </DialogPopup>
     </Dialog>
   );
@@ -478,6 +608,7 @@ export const ExpandedImageDialog = memo(function ExpandedImageDialog({
 // Keep preview state outside ChatView to isolate dialog renders.
 type ExpandedImagePreviewState = {
   readonly threadKey: string;
+  readonly composerTarget?: ComposerThreadTarget | undefined;
   readonly preview: ExpandedImagePreview;
   readonly fromTimeline: boolean;
 } | null;
@@ -520,8 +651,10 @@ registerChatOverlay((shown) => {
 export function ExpandedImageDialogHost({
   threadKey,
   onAttachFile,
+  composerTarget,
 }: {
   readonly threadKey: string;
+  readonly composerTarget?: ComposerThreadTarget | undefined;
   readonly onAttachFile?: AttachPreviewFile | undefined;
 }) {
   const state = useAtomValue(expandedImagePreviewAtom);
@@ -531,6 +664,7 @@ export function ExpandedImageDialogHost({
     <ExpandedImageDialog
       key={expandedImageKey(preview)}
       preview={preview}
+      composerTarget={composerTarget}
       onClose={closeExpandedImagePreview}
       onAttachFile={fromTimeline ? onAttachFile : undefined}
     />

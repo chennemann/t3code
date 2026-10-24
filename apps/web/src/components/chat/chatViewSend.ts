@@ -22,6 +22,7 @@ import {
   refreshExpiredAttachmentUploads,
 } from "../../lib/attachmentUploadQueue";
 import { findRevertCheckpoint } from "@t3tools/client-runtime/state/thread-checkpoints";
+import { resolveUserMessageContext } from "../../lib/composerContextRecords";
 import { type ChatMessage } from "../../types";
 import { randomUUID } from "~/lib/utils";
 import { stackedThreadToast, toastManager } from "../ui/toast";
@@ -281,10 +282,26 @@ export async function rewindToMessage(input: {
       const original = message.attachments?.[index];
       let reference;
       if (original?.type === "image") {
+        const known = asKnownContextRecord(
+          resolveUserMessageContext(message).records.find(
+            (record) =>
+              record.kind === "image" &&
+              "attachmentId" in record &&
+              record.attachmentId === original.id,
+          ),
+        );
         const image = {
           ...attachment,
           type: "image" as const,
           previewUrl: URL.createObjectURL(file),
+          ...(known?.kind === "image" && known.annotations
+            ? {
+                annotations: known.annotations,
+                ...(known.burnedAnnotationCount
+                  ? { burnedAnnotationCount: known.burnedAnnotationCount }
+                  : {}),
+              }
+            : {}),
         };
         images.push(image);
         reference = imageContextReference(image);
