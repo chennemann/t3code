@@ -23463,5 +23463,9 @@
   "db7510b9fd01d062": "Overrides",
   "4b0d04596075e4c8": "Every repository uses the default account. Add an override to use another login for one owner or repository.",
   "1c62629150f90c20": "All of this owner's repositories",
-  "d474542c17ada902": "Add override"
+  "d474542c17ada902": "Add override",
+  "a05b54f0dc0288c9": "Pick the shell used for newly created terminal sessions. Leave empty for the platform default.",
+  "0f995bb419e23078": "Reset terminal shell",
+  "4f51f4cb0e18e608": "Terminal shell path",
+  "f360330ab9e9c66b": "Terminal shell"
 }

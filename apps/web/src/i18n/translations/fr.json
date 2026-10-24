@@ -23879,5 +23879,9 @@
   "db7510b9fd01d062": "Remplacements",
   "4b0d04596075e4c8": "Chaque dépôt utilise le compte par défaut. Ajoutez un remplacement pour utiliser un autre identifiant pour un propriétaire ou un dépôt.",
   "1c62629150f90c20": "Tous les dépôts de ce propriétaire",
-  "d474542c17ada902": "Ajouter un remplacement"
+  "d474542c17ada902": "Ajouter un remplacement",
+  "a05b54f0dc0288c9": "Choisissez le shell des nouvelles sessions de terminal. Laissez vide pour utiliser celui de la plateforme.",
+  "0f995bb419e23078": "Réinitialiser le shell du terminal",
+  "4f51f4cb0e18e608": "Chemin du shell du terminal",
+  "f360330ab9e9c66b": "Shell du terminal"
 }

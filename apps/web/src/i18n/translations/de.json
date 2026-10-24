@@ -23842,5 +23842,9 @@
   "db7510b9fd01d062": "Überschreibungen",
   "4b0d04596075e4c8": "Jedes Repository verwendet das Standardkonto. Füge eine Überschreibung hinzu, um für einen Besitzer oder ein Repository eine andere Anmeldung zu verwenden.",
   "1c62629150f90c20": "Alle Repositorys dieses Besitzers",
-  "d474542c17ada902": "Überschreibung hinzufügen"
+  "d474542c17ada902": "Überschreibung hinzufügen",
+  "a05b54f0dc0288c9": "Wählen Sie die Shell für neue Terminalsitzungen. Leer lassen verwendet den Plattformstandard.",
+  "0f995bb419e23078": "Terminal-Shell zurücksetzen",
+  "4f51f4cb0e18e608": "Pfad zur Terminal-Shell",
+  "f360330ab9e9c66b": "Terminal-Shell"
 }

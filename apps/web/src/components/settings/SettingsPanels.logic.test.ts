@@ -5,7 +5,18 @@ import {
   commitAutoSettleDaysField,
   editAutoSettleDaysField,
   syncAutoSettleDaysField,
+  normalizeTerminalShellPath,
 } from "./SettingsPanels.logic";
+
+describe("terminal shell setting", () => {
+  it.each([
+    [" /bin/fish ", "/bin/fish"],
+    ['"C:\\Program Files\\PowerShell\\7\\pwsh.exe"', "C:\\Program Files\\PowerShell\\7\\pwsh.exe"],
+    ["", ""],
+  ])("normalizes %s", (value, expected) => {
+    expect(normalizeTerminalShellPath(value)).toBe(expected);
+  });
+});
 
 describe("auto-settle days field", () => {
   const type = (field: AutoSettleDaysField, ...drafts: string[]) =>

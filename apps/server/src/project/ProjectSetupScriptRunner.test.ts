@@ -141,7 +141,7 @@ const makeHarness = Effect.fn(function* (options: {
   const realManager = yield* TerminalManager.makeWithOptions({
     logsDir,
     ptyAdapter,
-    shellResolver: () => options.shell ?? "/bin/zsh",
+    shellResolver: Effect.succeed(options.shell ?? "/bin/zsh"),
     subprocessInspector: () => Effect.succeed(subprocessState),
     foregroundProcessGroup: (pid) => Effect.succeed(pid),
     canonicalInput: () => Effect.succeed(false),

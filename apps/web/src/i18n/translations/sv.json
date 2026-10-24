@@ -23604,5 +23604,9 @@
   "db7510b9fd01d062": "Åsidosättningar",
   "4b0d04596075e4c8": "Alla repon använder standardkontot. Lägg till en åsidosättning för att använda en annan inloggning för en ägare eller ett repo.",
   "1c62629150f90c20": "Alla repon som ägaren har",
-  "d474542c17ada902": "Lägg till åsidosättning"
+  "d474542c17ada902": "Lägg till åsidosättning",
+  "a05b54f0dc0288c9": "Välj skal för nya terminalsessioner. Lämna tomt för plattformens standard.",
+  "0f995bb419e23078": "Återställ terminalskal",
+  "4f51f4cb0e18e608": "Sökväg till terminalskal",
+  "f360330ab9e9c66b": "Terminalskal"
 }
