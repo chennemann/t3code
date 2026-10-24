@@ -24371,5 +24371,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]]
+  "4ffc7bec32e0b867": ["Elementy nawigacji: włączone ", ["enabled"], " z ", ["total"]],
+  "a05b54f0dc0288c9": "Wybierz powłokę dla nowych sesji terminala. Pozostaw puste, aby użyć domyślnej powłoki systemu.",
+  "0f995bb419e23078": "Zresetuj powłokę terminala",
+  "4f51f4cb0e18e608": "Ścieżka powłoki terminala",
+  "f360330ab9e9c66b": "Powłoka terminala"
 }

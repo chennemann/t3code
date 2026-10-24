@@ -22587,5 +22587,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"]
+  "4ffc7bec32e0b867": ["Navigeringsposter: ", ["enabled"], " av ", ["total"], " på"],
+  "a05b54f0dc0288c9": "Välj skal för nya terminalsessioner. Lämna tomt för plattformens standard.",
+  "0f995bb419e23078": "Återställ terminalskal",
+  "4f51f4cb0e18e608": "Sökväg till terminalskal",
+  "f360330ab9e9c66b": "Terminalskal"
 }

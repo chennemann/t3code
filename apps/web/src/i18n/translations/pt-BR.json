@@ -22750,5 +22750,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Itens de navegação: ", ["enabled"], " de ", ["total"], " ativados"]
+  "4ffc7bec32e0b867": ["Itens de navegação: ", ["enabled"], " de ", ["total"], " ativados"],
+  "a05b54f0dc0288c9": "Escolha o shell para novas sessões de terminal. Deixe vazio para usar o padrão da plataforma.",
+  "0f995bb419e23078": "Redefinir shell do terminal",
+  "4f51f4cb0e18e608": "Caminho do shell do terminal",
+  "f360330ab9e9c66b": "Shell do terminal"
 }

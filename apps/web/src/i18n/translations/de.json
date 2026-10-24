@@ -22802,5 +22802,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"]
+  "4ffc7bec32e0b867": ["Navigationseinträge: ", ["enabled"], " von ", ["total"], " an"],
+  "a05b54f0dc0288c9": "Wählen Sie die Shell für neue Terminalsitzungen. Leer lassen verwendet den Plattformstandard.",
+  "0f995bb419e23078": "Terminal-Shell zurücksetzen",
+  "4f51f4cb0e18e608": "Pfad zur Terminal-Shell",
+  "f360330ab9e9c66b": "Terminal-Shell"
 }

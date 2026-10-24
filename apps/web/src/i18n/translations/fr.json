@@ -22845,5 +22845,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"]
+  "4ffc7bec32e0b867": ["Éléments de navigation : ", ["enabled"], " sur ", ["total"], " activés"],
+  "a05b54f0dc0288c9": "Choisissez le shell des nouvelles sessions de terminal. Laissez vide pour utiliser celui de la plateforme.",
+  "0f995bb419e23078": "Réinitialiser le shell du terminal",
+  "4f51f4cb0e18e608": "Chemin du shell du terminal",
+  "f360330ab9e9c66b": "Shell du terminal"
 }

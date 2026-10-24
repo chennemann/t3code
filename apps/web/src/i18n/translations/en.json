@@ -22442,5 +22442,9 @@
       }
     ]
   ],
-  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"]
+  "4ffc7bec32e0b867": ["Navigation entries: ", ["enabled"], " of ", ["total"], " on"],
+  "a05b54f0dc0288c9": "Pick the shell used for newly created terminal sessions. Leave empty for the platform default.",
+  "0f995bb419e23078": "Reset terminal shell",
+  "4f51f4cb0e18e608": "Terminal shell path",
+  "f360330ab9e9c66b": "Terminal shell"
 }
