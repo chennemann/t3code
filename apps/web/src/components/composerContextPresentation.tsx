@@ -263,7 +263,14 @@ function ImageContextChip(props: {
           name={props.record.name}
           previewUrl={props.record.previewUrl}
           size={formatAttachmentSize(props.record.sizeBytes, messages, locale)}
-          suffix={suffix}
+          suffix={[
+            suffix,
+            props.record.annotations?.length
+              ? `${props.record.annotations.length} annotations`
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · ")}
           onClick={() => actions.expandImage(props.record.id)}
         />
       }

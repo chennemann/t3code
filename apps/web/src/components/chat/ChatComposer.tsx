@@ -657,7 +657,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     focusComposer,
     scheduleComposerFocus,
     setThreadError,
-    onExpandImage,
+    onExpandImage: expandImage,
     onFileOpen,
     editingQueuedAttachments,
     removedEditingQueuedAttachments,
@@ -730,6 +730,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const activeRemovedEditingQueuedAttachments = queuedEditOwnsComposer
     ? removedEditingQueuedAttachments
     : undefined;
+  const onExpandImage = (preview: ExpandedImagePreview) =>
+    expandImage({ ...preview, annotationDisabled: questionAttachmentTarget !== null });
   const attachmentDraftTarget = questionAttachmentTarget ?? composerDraftTarget;
   const attachmentDraft = useComposerThreadDraft(attachmentDraftTarget);
   const questionTakesSnapShots =
@@ -836,6 +838,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           imageId,
           copyComposerSnapshotStable,
           saveComposerImageEditStable,
+          { fromComposer: true },
         ) ??
         buildExpandedImagePreview(
           (activeEditingQueuedAttachments ?? []).flatMap(({ attachment, url }) =>

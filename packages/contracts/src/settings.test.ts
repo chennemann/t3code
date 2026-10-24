@@ -9,6 +9,7 @@ import {
 } from "./providerInstance.ts";
 import {
   ClientSettingsSchema,
+  ClientSettingsPatch,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
   requiredScopesForProjectMutation,
@@ -21,6 +22,7 @@ import {
 } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
+const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
@@ -316,6 +318,15 @@ describe("server model preferences", () => {
     const input = { favorites: [], providerModelPreferences: {} };
     expect(encodeServerSettings(decodeServerSettings(input))).toMatchObject(input);
     expect(decodeServerSettingsPatch(input)).toEqual(input);
+  });
+});
+
+describe("image open action", () => {
+  it("keeps zoom as the default and persists the annotation preference", () => {
+    expect(decodeClientSettings({}).imageOpenAction).toBe("zoom");
+    expect(decodeClientSettings({ imageOpenAction: "annotate" }).imageOpenAction).toBe("annotate");
+    expect(decodeClientSettingsPatch({ imageOpenAction: "zoom" }).imageOpenAction).toBe("zoom");
+    expect(() => decodeClientSettingsPatch({ imageOpenAction: "other" })).toThrow();
   });
 });
 
