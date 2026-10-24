@@ -140,6 +140,8 @@ import {
   retryAttachmentUpload,
   startAttachmentUpload,
 } from "../../lib/attachmentUploadQueue";
+import { prepareAnnotatedAttachmentsForSend } from "../../lib/prepareAnnotatedAttachmentsForSend";
+import { appendImageAnnotationComments } from "../../lib/appendImageAnnotationComments";
 import { appAtomRegistry } from "../../rpc/atomRegistry";
 import {
   countPreparingComposerImages,
@@ -475,7 +477,21 @@ export function useComposerSend(input: ComposerSendInput) {
     composer.resetCursorState({ prompt, ...cursorState });
     return true;
   };
-  const onSend = async (
+  // Annotated images are sent as rendered copies; whatever exit the send takes, those
+  // copies are released while the editable originals stay with the draft.
+  const onSend = async (...args: SendArgs) => {
+    const renderedAttachments: Array<ComposerImageAttachment | ComposerFileAttachment> = [];
+    try {
+      await send(renderedAttachments, ...args);
+    } finally {
+      releaseDraftAttachments(renderedAttachments);
+    }
+  };
+
+  type SendArgs = Parameters<typeof send> extends [unknown, ...infer Rest] ? Rest : never;
+
+  const send = async (
+    renderedAttachments: Array<ComposerImageAttachment | ComposerFileAttachment>,
     e?: { preventDefault: () => void },
     dispatchMode: ComposerDispatchMode = "auto",
     submissionIntent: ComposerSubmissionIntent = "foreground",
@@ -1208,6 +1224,9 @@ export function useComposerSend(input: ComposerSendInput) {
         return;
       }
     }
+    // Rendered annotation copies replace their originals once the send prepares them; the
+    // records keep the draft's ids so the optimistic row and the server bind them alike.
+    let sendAttachmentsSnapshot = composerAttachmentsSnapshot;
     // Records bind attachments by the id each side knows: the local id for the optimistic
     // row, the upload id (or local id on the data-URL path) on the wire; the server
     // rebinds them to the persisted id.
@@ -1219,13 +1238,14 @@ export function useComposerSend(input: ComposerSendInput) {
         threadContexts: composerThreadContextsSnapshot,
         environmentContexts: composerEnvironmentContextsSnapshot,
         replyTo,
-        attachments: composerAttachmentsSnapshot.map((attachment, index) => ({
-          attachment,
+        attachments: sendAttachmentsSnapshot.map((attachment, index) => ({
+          attachment: { ...attachment, id: composerAttachmentsSnapshot[index]!.id },
           attachmentId: attachmentIds[index] ?? attachment.id,
         })),
       });
-    const outgoingMessageContext = buildOutgoingMessageContext(
-      composerAttachmentsSnapshot.map((attachment) => attachment.id),
+    const messageTextWithAnnotations = appendImageAnnotationComments(
+      messageTextForSend,
+      sendSnapshot.images,
     );
     const messageIdForSend = newMessageId();
     const messageCreatedAt = new Date().toISOString();
@@ -1234,7 +1254,7 @@ export function useComposerSend(input: ComposerSendInput) {
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
-      text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      text: messageTextWithAnnotations || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
     });
     if (
       isCurrentRouteThread() &&
@@ -1251,7 +1271,7 @@ export function useComposerSend(input: ComposerSendInput) {
       {
         selections: multipleModelSelections ?? [],
         providerInstanceEntries,
-        messageText: messageTextForSend,
+        messageText: messageTextWithAnnotations,
       },
       m,
     )) {
@@ -1278,6 +1298,26 @@ export function useComposerSend(input: ComposerSendInput) {
     };
     sendInFlightRef.current = true;
     const sendGeneration = ++composerSendGenerationRef.current;
+    try {
+      sendAttachmentsSnapshot = await prepareAnnotatedAttachmentsForSend(
+        composerAttachmentsSnapshot,
+      );
+    } catch (error) {
+      sendInFlightRef.current = false;
+      setThreadError(
+        threadIdForSend,
+        error instanceof Error ? error.message : m(msg("Could not prepare image annotations.")),
+      );
+      return;
+    }
+    renderedAttachments.push(
+      ...sendAttachmentsSnapshot.filter(
+        (attachment, index) => attachment !== composerAttachmentsSnapshot[index],
+      ),
+    );
+    const outgoingMessageContext = buildOutgoingMessageContext(
+      composerAttachmentsSnapshot.map((attachment) => attachment.id),
+    );
     const attachmentCapabilitiesBeforeUpload = readLiveAttachmentCapabilities();
     if (attachmentCapabilitiesBeforeUpload.fileBlockReason !== null) {
       sendInFlightRef.current = false;
@@ -1289,7 +1329,7 @@ export function useComposerSend(input: ComposerSendInput) {
         ? attachmentCapabilitiesBeforeUpload.supportsAttachmentUploads
         : (readEnvironmentPresentation(environmentId)?.serverConfig ?? null) !== null;
     // Uploads finish after the message shows as sending; the turn starts once they land.
-    if (turnUsesAttachmentUploads) startDraftAttachmentUploads(composerAttachmentsSnapshot);
+    if (turnUsesAttachmentUploads) startDraftAttachmentUploads(sendAttachmentsSnapshot);
 
     if (
       isCurrentRouteThread() &&
@@ -1341,12 +1381,12 @@ export function useComposerSend(input: ComposerSendInput) {
     // Declining is irreversible, so a redirect waits for its uploads instead of failing after.
     if (
       turnUsesAttachmentUploads &&
-      composerAttachmentsSnapshot.length > 0 &&
+      sendAttachmentsSnapshot.length > 0 &&
       (sendCtx?.shownPendingApprovalIds.length ?? 0) > 0
     ) {
       await refreshExpiredAttachmentUploads({
         environmentId,
-        images: composerAttachmentsSnapshot,
+        images: sendAttachmentsSnapshot,
         draftTarget: composerDraftTarget,
       });
       if (draftChangedDuringPreparation()) {
@@ -1362,7 +1402,7 @@ export function useComposerSend(input: ComposerSendInput) {
       }
       const uploadBlockReason =
         readLiveAttachmentCapabilities().fileBlockReason ??
-        (getUploadedAttachments({ environmentId, images: composerAttachmentsSnapshot }) === null
+        (getUploadedAttachments({ environmentId, images: sendAttachmentsSnapshot }) === null
           ? m(msg("Retry or remove failed uploads before sending."))
           : null);
       if (uploadBlockReason !== null) {
@@ -1529,7 +1569,7 @@ export function useComposerSend(input: ComposerSendInput) {
 
     const turnAttachmentsPromise = prepareTurnAttachments({
       environmentId,
-      attachments: composerAttachmentsSnapshot,
+      attachments: sendAttachmentsSnapshot,
       usesAttachmentUploads: turnUsesAttachmentUploads,
       draftTarget: composerDraftTarget,
     });
@@ -1551,7 +1591,20 @@ export function useComposerSend(input: ComposerSendInput) {
       });
       return;
     }
-    const optimisticAttachments = optimisticMessageAttachments(composerAttachmentsSnapshot);
+    const optimisticAttachments = optimisticMessageAttachments(
+      sendAttachmentsSnapshot.map((attachment, index) => {
+        const original = composerAttachmentsSnapshot[index]!;
+        return attachment === original
+          ? attachment
+          : {
+              ...attachment,
+              id: original.id,
+              ...(attachment.type === "image"
+                ? { previewUrl: URL.createObjectURL(attachment.file) }
+                : {}),
+            };
+      }),
+    );
     if (!shouldQueueBehindActiveRun) {
       anchorNewTurn(
         scopedThreadKey(scopeThreadRef(activeThread.environmentId, threadIdForSend)),

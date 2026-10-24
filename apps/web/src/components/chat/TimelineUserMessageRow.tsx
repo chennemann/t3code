@@ -66,6 +66,7 @@ import {
   buildAttachmentVideoPreview,
   buildExpandedImagePreview,
 } from "./ExpandedImagePreview";
+import { ImageAnnotationIndicator } from "./ImageAnnotationIndicator";
 import {
   SNAP_SHOT_ATTACHMENT_FRAME_CLASS,
   SnapShotAttachmentDetails,
@@ -688,7 +689,30 @@ function UserTimelineRow({
   const messageWithPreviews = projectPreviews(row.message, (attachment) =>
     previewUrlsById.get(attachment.id),
   );
-  const userImages = (messageWithPreviews.attachments ?? []).filter(isImageAttachment);
+  const imageAnnotationsById = new Map(
+    resolveUserMessageContext(row.message).records.flatMap((record) => {
+      const known = asKnownContextRecord(record);
+      return known?.kind === "image" && known.annotations
+        ? [
+            [
+              known.attachmentId,
+              {
+                annotations: known.annotations,
+                ...(known.burnedAnnotationCount
+                  ? { burnedAnnotationCount: known.burnedAnnotationCount }
+                  : {}),
+              },
+            ] as const,
+          ]
+        : [];
+    }),
+  );
+  const userImages = (messageWithPreviews.attachments ?? [])
+    .filter(isImageAttachment)
+    .map((image) => {
+      const annotations = imageAnnotationsById.get(image.id);
+      return annotations ? { ...image, ...annotations } : image;
+    });
   const userFiles = (row.message.attachments ?? []).filter(isFileAttachment);
   const userVideos = userFiles.filter(isVideoAttachment);
   const userAudio = userFiles.filter(
@@ -986,7 +1010,7 @@ function UserTimelineRow({
           <div
             key={image.id}
             className={cn(
-              "bg-background/70",
+              "relative bg-background/70",
               image.source?.kind === "snap-shot" && image.previewUrl
                 ? cn(
                     "col-span-2",
@@ -1060,6 +1084,7 @@ function UserTimelineRow({
                 {image.name}
               </div>
             )}
+            <ImageAnnotationIndicator count={image.annotations?.length ?? 0} />
             {image.previewUrl && image.source?.kind === "snap-shot" ? (
               <SnapShotAttachmentDetails
                 source={image.source}

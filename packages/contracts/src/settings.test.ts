@@ -403,6 +403,14 @@ it.each(["chatgpt", "openai"])(
     expect(settings.speechCorrectionWord).toBe("correct");
   },
 );
+describe("image open action", () => {
+  it("keeps zoom as the default and persists the annotation preference", () => {
+    expect(decodeClientSettings({}).imageOpenAction).toBe("zoom");
+    expect(decodeClientSettings({ imageOpenAction: "annotate" }).imageOpenAction).toBe("annotate");
+    expect(() => decodeClientSettings({ imageOpenAction: "other" })).toThrow();
+  });
+});
+
 describe("ServerSettings terminal shell policy", () => {
   it("defaults to the platform-selected shell", () => {
     expect(decodeServerSettings({}).terminalShellPath).toBe("");
