@@ -21,6 +21,9 @@ import {
   BuildCommandFailedError,
   readWorkspaceConfig,
   createBuildConfig,
+  DesktopServerBundleVersionMismatchError,
+  DesktopUpdateFeedConfigurationMissingError,
+  verifyServerBundleVersion,
   DESKTOP_FILE_EXCLUSIONS,
   packWindowsServerAsar,
   renderMacPasskeyEntitlements,
@@ -234,6 +237,47 @@ const makeLinuxPackagedAppFixture = Effect.fn("test.makeLinuxPackagedAppFixture"
 );
 
 it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
+  it.effect("rejects a distributable build without an update feed", () =>
+    Effect.gen(function* () {
+      const error = yield* createBuildConfig(
+        "win",
+        "nsis",
+        "0.0.35-fork.4",
+        false,
+        false,
+        undefined,
+        undefined,
+      ).pipe(Effect.flip);
+
+      assert.instanceOf(error, DesktopUpdateFeedConfigurationMissingError);
+      assert.equal(error.version, "0.0.35-fork.4");
+    }).pipe(Effect.provide(ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })))),
+  );
+
+  it.effect("rejects stale compiled server version output", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        const path = yield* Path.Path;
+        const tempDir = yield* fs.makeTempDirectoryScoped({
+          prefix: "desktop-server-version-test-",
+        });
+        const entryPath = path.join(tempDir, "bin.mjs");
+        yield* fs.writeFileString(entryPath, 'console.log("t3 v0.0.34-fork.1");\n');
+
+        const error = yield* verifyServerBundleVersion({
+          entryPath,
+          expectedVersion: "0.0.35-fork.4",
+          verbose: false,
+        }).pipe(Effect.flip);
+
+        assert.instanceOf(error, DesktopServerBundleVersionMismatchError);
+        assert.equal(error.expectedVersion, "0.0.35-fork.4");
+        assert.equal(error.actualOutput, "t3 v0.0.34-fork.1");
+      }),
+    ),
+  );
+
   it.effect(
     "builds web, server and desktop with the resolved version, restores changed manifests and preserves edits to matching ones",
     () =>
@@ -388,7 +432,13 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         enableNodeCliInspectArguments: false,
         resetAdHocDarwinSignature: false,
       });
-    }),
+    }).pipe(
+      Effect.provide(
+        ConfigProvider.layer(
+          ConfigProvider.fromEnv({ env: { GITHUB_REPOSITORY: "chennemann/t3code" } }),
+        ),
+      ),
+    ),
   );
 
   it.effect("names updatable AppImages without a version and apart per channel", () =>
@@ -1022,6 +1072,7 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         ConfigProvider.layer(
           ConfigProvider.fromEnv({
             env: {
+              GITHUB_REPOSITORY: "pingdotgg/t3code",
               AZURE_TRUSTED_SIGNING_PUBLISHER_NAME: "T3",
               AZURE_TRUSTED_SIGNING_ENDPOINT: "https://eus.codesigning.azure.net/",
               AZURE_TRUSTED_SIGNING_CERTIFICATE_PROFILE_NAME: "profile",
