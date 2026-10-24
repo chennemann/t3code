@@ -23121,5 +23121,9 @@
   "020d18c320e5dd3f": "Move down",
   "f706aecb14cff5d5": ["Input: ", ["tokens"], ", ", ["cached"], " cached"],
   "4dfea773d58f15a8": ["Input: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Output: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Output: ", ["tokens"]],
+  "a05b54f0dc0288c9": "Pick the shell used for newly created terminal sessions. Leave empty for the platform default.",
+  "0f995bb419e23078": "Reset terminal shell",
+  "4f51f4cb0e18e608": "Terminal shell path",
+  "f360330ab9e9c66b": "Terminal shell"
 }

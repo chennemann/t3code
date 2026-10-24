@@ -60,7 +60,7 @@ it.layer(services, { excludeTestServices: true })("terminal startup deadlines", 
       const manager = yield* makeWithOptions({
         logsDir: path.join(cwd, "logs"),
         env: { PATH: "/usr/bin" },
-        shellResolver: () => "local-shell",
+        shellResolver: Effect.succeed("local-shell"),
         ...(stalled === "scan"
           ? { managedBinaryCacheDir: cacheDir, managedBinaryToolsDir: path.join(cwd, "tools") }
           : {}),

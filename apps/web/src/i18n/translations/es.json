@@ -23421,5 +23421,9 @@
   "020d18c320e5dd3f": "Bajar",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " en caché"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Salida: ", ["tokens"]],
+  "a05b54f0dc0288c9": "Elige el shell para las nuevas sesiones de terminal. Déjalo vacío para usar el predeterminado de la plataforma.",
+  "0f995bb419e23078": "Restablecer shell del terminal",
+  "4f51f4cb0e18e608": "Ruta del shell del terminal",
+  "f360330ab9e9c66b": "Shell del terminal"
 }

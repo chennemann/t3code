@@ -23429,5 +23429,9 @@
   "020d18c320e5dd3f": "Mover para baixo",
   "f706aecb14cff5d5": ["Entrada: ", ["tokens"], ", ", ["cached"], " em cache"],
   "4dfea773d58f15a8": ["Entrada: ", ["tokens"]],
-  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]]
+  "a9de1f058a7e1f55": ["Saída: ", ["tokens"]],
+  "a05b54f0dc0288c9": "Escolha o shell para novas sessões de terminal. Deixe vazio para usar o padrão da plataforma.",
+  "0f995bb419e23078": "Redefinir shell do terminal",
+  "4f51f4cb0e18e608": "Caminho do shell do terminal",
+  "f360330ab9e9c66b": "Shell do terminal"
 }
