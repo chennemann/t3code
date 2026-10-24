@@ -10,6 +10,7 @@ import {
 } from "./providerInstance.ts";
 import {
   ClientSettingsSchema,
+  ClientSettingsPatch,
   ClaudeSettings,
   DEFAULT_SERVER_SETTINGS,
   requiredScopesForProjectMutation,
@@ -22,6 +23,7 @@ import {
 } from "./settings.ts";
 
 const decodeClientSettings = Schema.decodeUnknownSync(ClientSettingsSchema);
+const decodeClientSettingsPatch = Schema.decodeUnknownSync(ClientSettingsPatch);
 const encodeClientSettings = Schema.encodeSync(ClientSettingsSchema);
 const decodeServerSettings = Schema.decodeUnknownSync(ServerSettings);
 const encodeProviderInstanceEnvironment = Schema.encodeSync(ProviderInstanceEnvironment);
@@ -341,6 +343,15 @@ it.each(["chatgpt", "openai"])(
     expect(settings.speechCorrectionWord).toBe("correct");
   },
 );
+describe("image open action", () => {
+  it("keeps zoom as the default and persists the annotation preference", () => {
+    expect(decodeClientSettings({}).imageOpenAction).toBe("zoom");
+    expect(decodeClientSettings({ imageOpenAction: "annotate" }).imageOpenAction).toBe("annotate");
+    expect(decodeClientSettingsPatch({ imageOpenAction: "zoom" }).imageOpenAction).toBe("zoom");
+    expect(() => decodeClientSettingsPatch({ imageOpenAction: "other" })).toThrow();
+  });
+});
+
 describe("ServerSettings terminal shell policy", () => {
   it("defaults to the platform-selected shell", () => {
     expect(decodeServerSettings({}).terminalShellPath).toBe("");

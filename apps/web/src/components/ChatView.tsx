@@ -4796,6 +4796,7 @@ export default function ChatView(props: ChatViewProps) {
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost
         threadKey={routeThreadKey}
+        composerTarget={composerDraftTarget}
         onAttachFile={canAttachPreviewFile ? onAttachPreviewFile : undefined}
       />
     </div>
