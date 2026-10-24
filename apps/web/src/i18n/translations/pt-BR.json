@@ -23046,5 +23046,9 @@
   "b04d07a7e53f477b": "O modelo do OpenRouter que transcreve seu ditado.",
   "e7099a2abf7a2773": "tts texto para fala ler em voz alta voz reprodução Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Monitorando os pull requests ", ["references"]],
-  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente."
+  "8aa9ad39cfb09049": "O relay está limitando as atualizações de atividade do agente deste ambiente.",
+  "a05b54f0dc0288c9": "Escolha o shell para novas sessões de terminal. Deixe vazio para usar o padrão da plataforma.",
+  "0f995bb419e23078": "Redefinir shell do terminal",
+  "4f51f4cb0e18e608": "Caminho do shell do terminal",
+  "f360330ab9e9c66b": "Shell do terminal"
 }

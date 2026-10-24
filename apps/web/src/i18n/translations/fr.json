@@ -23141,5 +23141,9 @@
   "b04d07a7e53f477b": "Le modèle OpenRouter qui transcrit votre dictée.",
   "e7099a2abf7a2773": "tts synthèse vocale parler lecture à voix haute voix lecture Grok OpenRouter ElevenLabs",
   "9cbfb8fc9be6b579": ["Suivi des demandes de fusion ", ["references"]],
-  "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement."
+  "8aa9ad39cfb09049": "Le relais limite les mises à jour d'activité de l'agent provenant de cet environnement.",
+  "a05b54f0dc0288c9": "Choisissez le shell des nouvelles sessions de terminal. Laissez vide pour utiliser celui de la plateforme.",
+  "0f995bb419e23078": "Réinitialiser le shell du terminal",
+  "4f51f4cb0e18e608": "Chemin du shell du terminal",
+  "f360330ab9e9c66b": "Shell du terminal"
 }
