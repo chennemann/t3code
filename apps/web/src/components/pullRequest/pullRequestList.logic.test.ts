@@ -252,6 +252,13 @@ const ENV_1 = "env-1" as EnvironmentId;
 const ENV_2 = "env-2" as EnvironmentId;
 
 describe("merging the environments' own listings", () => {
+  it("retains separate profile identities when merging the same PR", () => {
+    const personal = entry({ number: 4, profileId: "personal" });
+    const work = { ...personal, profileId: "work" };
+    const result = mergePullRequestLists([[ENV_1, answer({ entries: [personal, work] })]]);
+    expect(result?.entries.map((row) => row.profileId).sort()).toEqual(["personal", "work"]);
+  });
+
   const answer = (
     overrides: Partial<Parameters<typeof mergePullRequestLists>[0][number][1]> = {},
   ) =>
