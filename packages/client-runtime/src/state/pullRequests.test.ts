@@ -894,95 +894,101 @@ function actionReplyClient(overrides: Record<string, unknown> = {}) {
   } as unknown as WsRpcProtocolClient;
 }
 
-it.effect("shows an action's reply in loaded readers and moves list rows without reads", () =>
-  Effect.gen(function* () {
-    const reads: string[] = [];
-    const open = { ...actionReference, state: "open", isDraft: true, observedAt: 100 };
-    const read = (name: string) => () =>
-      Effect.sync(() => {
-        reads.push(name);
-        return open;
-      });
-    const replies: unknown[] = [];
-    const listAnswers: unknown[] = [];
-    const client = actionReplyClient({
-      [WS_METHODS.pullRequestsDetail]: read("detail"),
-      [WS_METHODS.pullRequestsPreview]: read("preview"),
-      [WS_METHODS.pullRequestsSummary]: read("summary"),
-      [WS_METHODS.pullRequestsList]: (input: { readonly state: string }) =>
+it.effect.each([undefined, "work"])(
+  "shows an action's reply in loaded readers and moves list rows without reads (profile %s)",
+  (profileId) =>
+    Effect.gen(function* () {
+      const profileReference = {
+        ...actionReference,
+        ...(profileId === undefined ? {} : { profileId }),
+      };
+      const reads: string[] = [];
+      const open = { ...profileReference, state: "open", isDraft: true, observedAt: 100 };
+      const read = (name: string) => () =>
         Effect.sync(() => {
-          reads.push(`list:${input.state}`);
-          return {
-            entries: input.state === "merged" ? [] : [open],
-            viewers: {},
-            providers: [],
-            errors: [],
-            truncated: false,
-            nextCursors: {},
-          };
-        }),
-    });
-    const saved = new Map<string, string>();
-    const { atoms, registry, runtime } = yield* makeTestRuntime(
-      client,
-      undefined,
-      false,
-      {
-        actionReply: (target, reply) => Effect.sync(() => replies.push({ target, reply })),
-        list: (_target, value) => Effect.sync(() => listAnswers.push(value.entries)),
-      },
-      {
-        load: (_environmentId, key) => Effect.sync(() => Option.fromUndefinedOr(saved.get(key))),
-        save: (_environmentId, key, payload) => Effect.sync(() => void saved.set(key, payload)),
-      },
-    );
-    const target = { environmentId: TARGET.environmentId, input: actionReference };
-    const list = (input: PullRequestListInput) =>
-      atoms.list({ environmentId: target.environmentId, input });
-    const readers: ReadonlyArray<Atom.Atom<AsyncResult.AsyncResult<object, unknown>>> = [
-      atoms.detail(target),
-      atoms.preview(target),
-      createLinkedPullRequestSummaryAtomFamily(runtime, atoms.refreshes)(target),
-    ];
-    const all = list({ state: "all" });
-    const openDrafts = list({ state: "open", filters: { draft: "only" } });
-    const merged = list({ state: "merged" });
-    for (const atom of [...readers, all, openDrafts, merged]) {
-      registry.mount(atom);
-      yield* Effect.promise(() => executeAtomQuery(registry, atom));
-    }
-    reads.length = 0;
-
-    const answer = yield* Effect.exit(
-      atoms.runAction.run(registry, { ...target, input: { ...target.input, action: "merge" } }),
-    );
-
-    expect(answer).toMatchObject({ _tag: "Success", value: actionReply });
-    for (const atom of readers) {
-      expect(Option.getOrThrow(AsyncResult.value(registry.get(atom)))).toMatchObject({
-        state: "merged",
-        isDraft: false,
-        title: "Ship it",
+          reads.push(name);
+          return open;
+        });
+      const replies: unknown[] = [];
+      const listAnswers: unknown[] = [];
+      const client = actionReplyClient({
+        [WS_METHODS.pullRequestsDetail]: read("detail"),
+        [WS_METHODS.pullRequestsPreview]: read("preview"),
+        [WS_METHODS.pullRequestsSummary]: read("summary"),
+        [WS_METHODS.pullRequestsList]: (input: { readonly state: string }) =>
+          Effect.sync(() => {
+            reads.push(`list:${input.state}`);
+            return {
+              entries: input.state === "merged" ? [] : [open],
+              viewers: {},
+              providers: [],
+              errors: [],
+              truncated: false,
+              nextCursors: {},
+            };
+          }),
       });
-    }
-    expect(Option.getOrThrow(AsyncResult.value(registry.get(all))).entries).toMatchObject([
-      // The row keeps its own read time: the reply does not carry its checks or labels.
-      { state: "merged", isDraft: false, observedAt: 100 },
-    ]);
-    expect(Option.getOrThrow(AsyncResult.value(registry.get(openDrafts))).entries).toEqual([]);
-    expect(replies).toEqual([{ target, reply: actionReply }]);
-    // A cold start paints the saved copy, so the patch must replace the saved answer.
-    const summaryKey = queryPersistenceKey(
-      "environment-data:pull-requests:linked-summary",
-      actionReference,
-    );
-    expect(JSON.parse(saved.get(summaryKey) ?? "null")).toMatchObject({ state: "merged" });
-    // Snapshot writers see the patched rows the way they see an answer.
-    expect(listAnswers).toContainEqual([expect.objectContaining({ state: "merged" })]);
-    // Only a read can place a row the listing did not hold.
-    yield* AtomRegistry.getResult(registry, merged, { suspendOnWaiting: true });
-    expect(reads).toEqual(["list:merged"]);
-  }),
+      const saved = new Map<string, string>();
+      const { atoms, registry, runtime } = yield* makeTestRuntime(
+        client,
+        undefined,
+        false,
+        {
+          actionReply: (target, reply) => Effect.sync(() => replies.push({ target, reply })),
+          list: (_target, value) => Effect.sync(() => listAnswers.push(value.entries)),
+        },
+        {
+          load: (_environmentId, key) => Effect.sync(() => Option.fromUndefinedOr(saved.get(key))),
+          save: (_environmentId, key, payload) => Effect.sync(() => void saved.set(key, payload)),
+        },
+      );
+      const target = { environmentId: TARGET.environmentId, input: profileReference };
+      const list = (input: PullRequestListInput) =>
+        atoms.list({ environmentId: target.environmentId, input });
+      const readers: ReadonlyArray<Atom.Atom<AsyncResult.AsyncResult<object, unknown>>> = [
+        atoms.detail(target),
+        atoms.preview(target),
+        createLinkedPullRequestSummaryAtomFamily(runtime, atoms.refreshes)(target),
+      ];
+      const all = list({ state: "all" });
+      const openDrafts = list({ state: "open", filters: { draft: "only" } });
+      const merged = list({ state: "merged" });
+      for (const atom of [...readers, all, openDrafts, merged]) {
+        registry.mount(atom);
+        yield* Effect.promise(() => executeAtomQuery(registry, atom));
+      }
+      reads.length = 0;
+
+      const answer = yield* Effect.exit(
+        atoms.runAction.run(registry, { ...target, input: { ...target.input, action: "merge" } }),
+      );
+
+      expect(answer).toMatchObject({ _tag: "Success", value: actionReply });
+      for (const atom of readers) {
+        expect(Option.getOrThrow(AsyncResult.value(registry.get(atom)))).toMatchObject({
+          state: "merged",
+          isDraft: false,
+          title: "Ship it",
+        });
+      }
+      expect(Option.getOrThrow(AsyncResult.value(registry.get(all))).entries).toMatchObject([
+        // The row keeps its own read time: the reply does not carry its checks or labels.
+        { state: "merged", isDraft: false, observedAt: 100 },
+      ]);
+      expect(Option.getOrThrow(AsyncResult.value(registry.get(openDrafts))).entries).toEqual([]);
+      expect(replies).toEqual([{ target, reply: actionReply }]);
+      // A cold start paints the saved copy, so the patch must replace the saved answer.
+      const summaryKey = queryPersistenceKey(
+        "environment-data:pull-requests:linked-summary",
+        profileReference,
+      );
+      expect(JSON.parse(saved.get(summaryKey) ?? "null")).toMatchObject({ state: "merged" });
+      // Snapshot writers see the patched rows the way they see an answer.
+      expect(listAnswers).toContainEqual([expect.objectContaining({ state: "merged" })]);
+      // Only a read can place a row the listing did not hold.
+      yield* AtomRegistry.getResult(registry, merged, { suspendOnWaiting: true });
+      expect(reads).toEqual(["list:merged"]);
+    }),
 );
 
 it.effect("keeps an action's reply when a refresh started before the action answers late", () =>

@@ -882,6 +882,7 @@ function PullRequestSurfaceIcon({
       projectId: surface.projectId as ProjectId,
       ...(capabilities !== undefined && surface.host ? { host: surface.host } : {}),
       repository: surface.repository,
+      ...(surface.profileId === undefined ? {} : { profileId: surface.profileId }),
       number: surface.number,
     },
     capabilities === undefined ? undefined : project?.repositoryIdentity,
