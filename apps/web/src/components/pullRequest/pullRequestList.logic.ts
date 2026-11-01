@@ -28,6 +28,7 @@ import type {
 import { isStalePullRequestReply } from "@t3tools/client-runtime/pull-request-reply";
 import {
   comparePullRequestsByRecency,
+  pullRequestProfileKey,
   type EnvironmentPullRequestEntry,
   type MergedPullRequestList,
 } from "@t3tools/client-runtime/pull-request-list-merge";
@@ -389,6 +390,7 @@ export interface PullRequestStatsTarget {
     readonly refs: ReadonlyArray<{
       readonly projectId: ProjectId;
       readonly host: string;
+      readonly profileId?: string | undefined;
       readonly repository: string;
       readonly number: number;
     }>;
@@ -449,6 +451,7 @@ export function pullRequestStatsBatches(
       ref: {
         projectId: entry.projectId,
         host: entry.host,
+        ...(entry.profileId === undefined ? {} : { profileId: entry.profileId }),
         repository: entry.repository,
         number: entry.number,
       },
@@ -536,16 +539,16 @@ export function partitionPullRequestsWithPriority<Entry extends PullRequestListE
   authored: ReadonlyArray<Entry>,
   reviewRequested: ReadonlyArray<Entry>,
 ): ReadonlyArray<PullRequestGroup<Entry>> {
-  // Matched by URL: each list may hold the pull request under a different environment.
-  const authoredByKey = new Map(authored.map((entry) => [entry.url, entry]));
+  const authoredByKey = new Map(authored.map((entry) => [pullRequestProfileKey(entry), entry]));
   const reviewByKey = new Map(
-    reviewRequested.flatMap((entry) =>
-      authoredByKey.has(entry.url) ? [] : [[entry.url, entry] as const],
-    ),
+    reviewRequested.flatMap((entry) => {
+      const key = pullRequestProfileKey(entry);
+      return authoredByKey.has(key) ? [] : [[key, entry] as const];
+    }),
   );
   const others: Entry[] = [];
   for (const entry of entries) {
-    const key = entry.url;
+    const key = pullRequestProfileKey(entry);
     if (authoredByKey.has(key)) {
       authoredByKey.set(key, entry);
     } else if (reviewByKey.has(key)) {

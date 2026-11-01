@@ -713,10 +713,14 @@ describe("Spec: Pull Requests Routing, Mutations, Optimistic State, Persistence,
       ),
     );
 
-    it.effect(
-      "patches mounted readers, lists, and query cache from action replies and refetches unmatched lists",
-      () => {
-        const target = { environmentId: ORIGIN_HOST.environmentId, input: ACTION_REFERENCE };
+    it.effect.each([undefined, "work"])(
+      "patches mounted readers, lists, and query cache from action replies and refetches unmatched lists (ghx profile %s)",
+      (profileId) => {
+        const reference = {
+          ...ACTION_REFERENCE,
+          ...(profileId === undefined ? {} : { profileId }),
+        };
+        const target = { environmentId: ORIGIN_HOST.environmentId, input: reference };
 
         return Story.make({
           name: "pr-action-reply-patching",
@@ -727,16 +731,21 @@ describe("Spec: Pull Requests Routing, Mutations, Optimistic State, Persistence,
             detail: makeDetail({ state: "open", isDraft: true, observedAt: 100 }),
             preview: makePreview({ state: "open", isDraft: true, observedAt: 100 }),
             summary: makeSummary({ state: "open", isDraft: true, observedAt: 100 }),
-            listRow: makeListEntry({ state: "open", isDraft: true, observedAt: 100 }),
+            listRow: makeListEntry({
+              state: "open",
+              isDraft: true,
+              observedAt: 100,
+              ...(profileId === undefined ? {} : { profileId }),
+            }),
             listEmptyForMerged: true,
             runActionReply: "summary-reply",
             actionReply: ACTION_REPLY,
           }),
           PullRequests.openClient({ clearCache: true }),
           PullRequests.mount(ORIGIN_HOST, [
-            { kind: "detail", as: "detail", input: ACTION_REFERENCE },
-            { kind: "preview", as: "preview", input: ACTION_REFERENCE },
-            { kind: "linkedSummary", as: "summary", input: ACTION_REFERENCE },
+            { kind: "detail", as: "detail", input: reference },
+            { kind: "preview", as: "preview", input: reference },
+            { kind: "linkedSummary", as: "summary", input: reference },
             { kind: "list", as: "all", input: { state: "all" } },
             {
               kind: "list",
@@ -747,7 +756,7 @@ describe("Spec: Pull Requests Routing, Mutations, Optimistic State, Persistence,
             { kind: "list", as: "literal", input: { state: "all", query: "is:draft" } },
           ]),
           PullRequests.resetTraces(),
-          PullRequests.mutate(ORIGIN_HOST, "runAction", { ...ACTION_REFERENCE, action: "merge" }),
+          PullRequests.mutate(ORIGIN_HOST, "runAction", { ...reference, action: "merge" }),
           PullRequests.expectLastResult({ successEqual: ACTION_REPLY }),
           PullRequests.expectAtom(["detail", "preview", "summary"], {
             state: "merged",
@@ -763,7 +772,7 @@ describe("Spec: Pull Requests Routing, Mutations, Optimistic State, Persistence,
             queryCacheEntry: {
               host: ORIGIN_HOST,
               keyPrefix: "environment-data:pull-requests:linked-summary",
-              input: ACTION_REFERENCE,
+              input: reference,
               match: { state: "merged" },
             },
           }),

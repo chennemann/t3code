@@ -368,6 +368,7 @@ export const PullRequestVisibility = Schema.Literals(["public", "private"]);
 export type PullRequestVisibility = typeof PullRequestVisibility.Type;
 
 export const PullRequestListEntry = Schema.Struct({
+  profileId: Schema.optional(TrimmedNonEmptyString),
   stack: Schema.optional(PullRequestStackMembership),
   /**
    * The login this row was read as, which is what "authored" compares its author with. Absent
@@ -466,6 +467,7 @@ export const PullRequestListResult = Schema.Struct({
 export type PullRequestListResult = typeof PullRequestListResult.Type;
 
 export const PullRequestRef = Schema.Struct({
+  profileId: Schema.optional(TrimmedNonEmptyString),
   projectId: ProjectId,
   host: Schema.optional(TrimmedNonEmptyString),
   expectedAccountId: Schema.optional(TrimmedNonEmptyString),

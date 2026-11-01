@@ -25,6 +25,11 @@ export interface EnvironmentPullRequestError extends PullRequestListProjectError
 export const pullRequestProjectRefKey = (environmentId: EnvironmentId, projectId: ProjectId) =>
   JSON.stringify([environmentId, projectId]);
 
+/** One row per pull request and ghx profile: each profile reads it as its own account. */
+export function pullRequestProfileKey(entry: PullRequestListEntry): string {
+  return JSON.stringify([entry.url, entry.profileId ?? null]);
+}
+
 /** Newest update first; a row without a readable time goes last. */
 export function comparePullRequestsByRecency(
   left: PullRequestListEntry,
@@ -89,12 +94,13 @@ export function mergePullRequestLists(
       );
     }
     for (const entry of answer.entries) {
-      const held = entries.get(entry.url);
+      const key = pullRequestProfileKey(entry);
+      const held = entries.get(key);
       if (
         held === undefined ||
         (held.environmentId === environmentId && entry.updatedAt > held.updatedAt)
       ) {
-        entries.set(entry.url, { ...entry, environmentId });
+        entries.set(key, { ...entry, environmentId });
       }
     }
     errors.push(...answer.errors.map((error) => ({ ...error, environmentId })));

@@ -99,12 +99,13 @@ function normalizePullRequestQuery<A>(
 ) {
   return ({
     environmentId,
-    input: { projectId, host, repository, number, allowStale, expectedAccountId },
+    input: { projectId, host, repository, number, allowStale, expectedAccountId, profileId },
   }: Parameters<typeof query>[0]) =>
     query({
       environmentId,
       input: {
         projectId,
+        ...(profileId === undefined ? {} : { profileId }),
         ...(host === undefined ? {} : { host }),
         repository,
         number,
@@ -433,13 +434,14 @@ export function pullRequestArtifactPage(
 export type PullRequestArtifactPage = NonNullable<ReturnType<typeof pullRequestArtifactPage>>;
 
 function pullRequestReference(input: PullRequestRef): PullRequestRef {
-  const { projectId, host, repository, number, expectedAccountId } = input;
+  const { projectId, host, repository, number, expectedAccountId, profileId } = input;
   return {
     projectId,
     ...(host === undefined ? {} : { host }),
     repository,
     number,
     ...(expectedAccountId === undefined ? {} : { expectedAccountId }),
+    ...(profileId === undefined ? {} : { profileId }),
   };
 }
 
@@ -481,7 +483,8 @@ function samePullRequest(reader: PullRequestRef, acted: PullRequestRef) {
     reader.host?.toLowerCase() === acted.host?.toLowerCase() &&
     reader.repository.toLowerCase() === acted.repository.toLowerCase() &&
     reader.number === acted.number &&
-    reader.expectedAccountId === acted.expectedAccountId
+    reader.expectedAccountId === acted.expectedAccountId &&
+    reader.profileId === acted.profileId
   );
 }
 

@@ -113,3 +113,7 @@ Open **Issues** from the sidebar utility row or **Open issues** in the command p
 - **Push fails**: Check Git SSH/HTTPS credentials separately from API auth.
 - **Background fetch or start from origin cannot authenticate, but `git fetch` works**: These fetches never prompt, so T3 Code clears `GIT_ASKPASS` for them. If a helper that never opens a dialog or waits for input supplies your credentials, set `T3CODE_GIT_PRESERVE_ASKPASS=1` in the server's environment (for the background service, in [`service.env`](./background-service.md#configure-the-service-environment)).
 - **Fork PR badge missing**: Set upstream with `git branch --set-upstream-to=<remote>/<branch>`.
+
+## ghx profiles
+
+With ghx 1.0.5 or newer, T3 Code discovers its configured profiles and combines their pull requests for your projects. Directory mappings stay in ghx. Each row shows its profile, and opening or acting on it keeps that profile. A profile that cannot sign in does not prevent other profiles from loading. Without ghx profiles, the usual account selection applies.

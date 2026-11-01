@@ -1,3 +1,4 @@
+import { ActiveSourceControlProfile } from "@t3tools/source-control-core/server/PullRequestProvider";
 import { isCommitSha, normalizeHost } from "@t3tools/source-control-core/server/pullRequestUtils";
 import { decodeJsonResult } from "@t3tools/shared/schemaJson";
 import {
@@ -1279,7 +1280,7 @@ export const make = Effect.gen(function* () {
         token,
         fingerprint: key,
         source,
-      } = input.repository === undefined
+      } = input.repository === undefined || (yield* ActiveSourceControlProfile) !== null
         ? yield* api.credential(host)
         : yield* appAccess.credentialFor(host, input.repository);
       const credential = {
