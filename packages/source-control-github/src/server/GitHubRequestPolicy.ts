@@ -1,3 +1,4 @@
+import { ActiveSourceControlProfile } from "@t3tools/source-control-core/server/PullRequestProvider";
 import { normalizeHost } from "@t3tools/source-control-core/server/pullRequestUtils";
 import { SourceControlProviderKind } from "@t3tools/contracts/sourceControl";
 import * as Cause from "effect/Cause";
@@ -399,6 +400,7 @@ export const make = Effect.gen(function* () {
         fromApp: false,
       } satisfies ChosenCredential;
     }
+    if ((yield* ActiveSourceControlProfile) !== null) return yield* personalCredential(host, null);
     const selected = yield* GitHubCredentialRepository;
     const scoped = selected?.host === host ? selected : null;
     if (explicitRepository == null && scoped?.held !== undefined && !personal) {

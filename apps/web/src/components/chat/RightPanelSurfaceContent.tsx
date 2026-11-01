@@ -317,11 +317,13 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
                 repository: reference.repository,
                 number: reference.number,
                 ...(reference.host ? { host: reference.host } : {}),
+                ...(reference.profileId ? { profileId: reference.profileId } : {}),
               });
             }}
             threadRef={threadRef}
             reference={{
               projectId: surface.projectId as ProjectId,
+              ...(surface.profileId ? { profileId: surface.profileId } : {}),
               ...(surface.host ? { host: surface.host } : {}),
               repository: surface.repository,
               number: surface.number,

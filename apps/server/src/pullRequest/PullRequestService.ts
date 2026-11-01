@@ -1,3 +1,4 @@
+import { ActiveSourceControlProfile } from "@t3tools/source-control-core/server/PullRequestProvider";
 import { isSshRemoteUrl } from "@t3tools/shared/sourceControl";
 import { parseDiffFilePaths } from "@t3tools/source-control-core/server/diffFileRevisions";
 import * as Cache from "effect/Cache";
@@ -711,6 +712,7 @@ function withRateLimitBackoff(
       ? {}
       : { readsPublicHostWithoutCheckout: api.readsPublicHostWithoutCheckout }),
     ...(api.batchesReads === undefined ? {} : { batchesReads: api.batchesReads }),
+    ...(api.listProfiles === undefined ? {} : { listProfiles: api.listProfiles }),
     getViewer:
       options?.viewerAllowsPause === true
         ? interactive("getViewer", api.getViewer)
@@ -1651,13 +1653,14 @@ const make = Effect.gen(function* () {
     (key: string): Effect.Effect<ResolvedViewer> => {
       // Invalidation replaces the map so a late lookup can only write to the old one.
       const viewersAtStart = viewersByHost;
-      const [host, kind, scope, repository, roots, allowPaused] = JSON.parse(key) as [
+      const [host, kind, scope, repository, roots, allowPaused, profile] = JSON.parse(key) as [
         string,
         SourceControlProviderKind,
         string,
         string | null,
         ReadonlyArray<string>,
         boolean,
+        string | null,
       ];
       return registry.get(kind).pipe(
         Effect.flatMap((registered) => {
@@ -1672,6 +1675,7 @@ const make = Effect.gen(function* () {
               api.getViewer({ cwd, host, ...(repository === null ? {} : { repository }) }),
             ),
           ).pipe(
+            Effect.provideService(ActiveSourceControlProfile, profile),
             Effect.map((viewer) => ({
               host,
               scope,
@@ -1681,7 +1685,10 @@ const make = Effect.gen(function* () {
             })),
             Effect.tap((result) =>
               Effect.map(Clock.currentTimeMillis, (at) =>
-                viewersAtStart.set(credentialKey(host, scope), { at, result }),
+                viewersAtStart.set(JSON.stringify([credentialKey(host, scope), profile]), {
+                  at,
+                  result,
+                }),
               ),
             ),
             Effect.catch((error) =>
@@ -1708,13 +1715,17 @@ const make = Effect.gen(function* () {
   const resolveViewers = (
     projects: ReadonlyArray<SupportedProject>,
     viewerRoots: WorkspaceProjects["viewerRoots"],
-    options?: { readonly allowPaused?: boolean; readonly requests?: Semaphore.Semaphore },
+    options?: {
+      readonly allowPaused?: boolean;
+      readonly requests?: Semaphore.Semaphore;
+      readonly profile?: string;
+    },
   ) =>
     Effect.forEach(
       [...new Set(projects.map((project) => credentialKey(project.host, project.credentialScope)))],
       (accountKey) =>
         Effect.flatMap(Clock.currentTimeMillis, (now): Effect.Effect<ResolvedViewer> => {
-          const held = viewersByHost.get(accountKey);
+          const held = viewersByHost.get(JSON.stringify([accountKey, options?.profile ?? null]));
           if (held !== undefined && now - held.at <= Duration.toMillis(VIEWER_CACHE_TTL)) {
             return Effect.succeed(held.result);
           }
@@ -1736,6 +1747,7 @@ const make = Effect.gen(function* () {
             repository,
             [...new Set(roots)].sort(),
             allowPaused,
+            options?.profile ?? null,
           ]);
           const lookup = Cache.get(viewerFlights, key);
           const read = options?.requests ? options.requests.withPermit(lookup) : lookup;
@@ -1836,18 +1848,17 @@ const make = Effect.gen(function* () {
     };
   };
 
-  const listUncached: PullRequestService["Service"]["list"] = Effect.fn(
-    "PullRequestService.listUncached",
-  )(function* (input) {
+  const listForProfile = Effect.fn("PullRequestService.listUncached")(function* (
+    input: Parameters<PullRequestService["Service"]["list"]>[0],
+    profile?: string,
+    excludedHosts?: ReadonlySet<string>,
+  ) {
     const involvement = input.involvement ?? "all";
     const epochAtStart = epochCounter;
     const continuation = yield* decodeCursors(input.cursors);
-    const {
-      supported: projects,
-      unimplemented,
-      viewerRoots,
-      refinedProjectIdsByHost,
-    } = yield* listWorkspaceProjects(input);
+    const { supported, unimplemented, viewerRoots, refinedProjectIdsByHost } =
+      yield* listWorkspaceProjects(input);
+    const projects = supported.filter((project) => !excludedHosts?.has(project.host.toLowerCase()));
     const projectCounts = new Map<string, number>();
     for (const { host } of projects) {
       projectCounts.set(host, (projectCounts.get(host) ?? 0) + 1);
@@ -1866,7 +1877,10 @@ const make = Effect.gen(function* () {
       accounts.set(
         key,
         yield* Effect.cached(
-          resolveViewers(group, viewerRoots, { requests }).pipe(Effect.map(([viewer]) => viewer!)),
+          resolveViewers(group, viewerRoots, {
+            requests,
+            ...(profile === undefined ? {} : { profile }),
+          }).pipe(Effect.map(([viewer]) => viewer!)),
         ),
       );
     }
@@ -2289,6 +2303,114 @@ const make = Effect.gen(function* () {
     };
   });
 
+  const listUncached: PullRequestService["Service"]["list"] = Effect.fn(
+    "PullRequestService.listProfiles",
+  )(function* (input) {
+    const profiles = yield* registry.get(SourceControlProviderKind.make("github")).pipe(
+      Effect.flatMap((api) => api?.listProfiles?.() ?? Effect.succeed([])),
+      Effect.mapError(toPullRequestError("profiles")),
+    );
+    const configured = profiles.filter(
+      (profile) =>
+        input.host === undefined || input.host.toLowerCase() === profile.host.toLowerCase(),
+    );
+    if (configured.length === 0) return yield* listForProfile(input);
+    const empty: PullRequestListResult = {
+      viewers: {},
+      providers: [],
+      entries: [],
+      errors: [],
+      truncated: false,
+      nextCursors: {},
+    };
+    const results = yield* Effect.forEach(
+      configured,
+      (profile) => {
+        const prefix = JSON.stringify([profile.host, profile.id]) + ":";
+        const cursors =
+          input.cursors === undefined
+            ? undefined
+            : Object.fromEntries(
+                Object.entries(input.cursors)
+                  .filter(([key]) => key.startsWith(prefix))
+                  .map(([key, value]) => [key.slice(prefix.length), value]),
+              );
+        if (cursors !== undefined && Object.keys(cursors).length === 0)
+          return Effect.succeed(empty);
+        return listForProfile(
+          { ...input, host: profile.host, ...(cursors === undefined ? {} : { cursors }) },
+          profile.id,
+        ).pipe(
+          Effect.provideService(ActiveSourceControlProfile, profile.id),
+          Effect.catch(() =>
+            listWorkspaceProjects({ host: profile.host }).pipe(
+              Effect.map(({ supported }) => ({
+                ...empty,
+                errors: supported.map(({ project }) => ({
+                  projectId: project.id,
+                  projectTitle: project.title,
+                  message: `Profile ${profile.id} could not read pull requests.`,
+                })),
+              })),
+            ),
+          ),
+          Effect.map((result): PullRequestListResult => ({
+            ...result,
+            entries: result.entries.map((entry) => ({
+              ...entry,
+              profileId: profile.id,
+            })),
+            nextCursors: Object.fromEntries(
+              Object.entries(result.nextCursors).map(([key, value]) => [prefix + key, value]),
+            ),
+          })),
+        );
+      },
+      { concurrency: 2 },
+    );
+    const profileHosts = new Set(configured.map((profile) => profile.host.toLowerCase()));
+    const ordinary = yield* listForProfile(input, undefined, profileHosts);
+    results.push({
+      ...ordinary,
+      entries: ordinary.entries.filter((entry) => !profileHosts.has(entry.host.toLowerCase())),
+      providers: ordinary.providers.filter(
+        (provider) => !profileHosts.has(provider.host.toLowerCase()),
+      ),
+    });
+    const entries = new Map<string, PullRequestListEntry>();
+    for (const result of results)
+      for (const entry of result.entries) {
+        const key = `${entry.host}/${entry.repository.toLowerCase()}/${entry.number}`;
+        const previous = entries.get(key);
+        entries.set(
+          key,
+          previous === undefined
+            ? entry
+            : {
+                ...(entry.viewerReviewRequested && !previous.viewerReviewRequested
+                  ? entry
+                  : previous),
+                viewerReviewRequested:
+                  previous.viewerReviewRequested || entry.viewerReviewRequested,
+              },
+        );
+      }
+    return {
+      viewers: Object.assign({}, ...results.map((r) => r.viewers)),
+      providers: [
+        ...new Map(
+          results
+            .flatMap((r) => r.providers)
+            .map((provider) => [`${provider.kind}/${provider.host}`, provider]),
+        ).values(),
+      ],
+      entries: [...entries.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+      errors: results.flatMap((r) => r.errors),
+      truncated: results.some((r) => r.truncated),
+      nextCursors: Object.assign({}, ...results.map((r) => r.nextCursors)),
+    };
+  });
+
   const viewerOf = (project: SupportedProject): Effect.Effect<string | null> =>
     routingCredential.pipe(
       Effect.flatMap((credential) =>
@@ -2326,6 +2448,50 @@ const make = Effect.gen(function* () {
   const withRoutingCredential: PullRequestService["Service"]["withRoutingCredential"] = Effect.fn(
     "PullRequestService.withRoutingCredential",
   )(function* (input, operation) {
+    if (input.profileId !== undefined) {
+      const project = yield* requireProject(input);
+      const profiles = yield* (project.api.listProfiles?.() ?? Effect.succeed([])).pipe(
+        Effect.mapError(toPullRequestError("profiles")),
+      );
+      if (
+        !profiles.some(
+          (profile) =>
+            profile.id === input.profileId &&
+            profile.host.toLowerCase() === project.host.toLowerCase(),
+        )
+      )
+        return yield* new PullRequestOperationError({
+          operation: "profile",
+          detail: "The selected source control profile is unavailable.",
+        });
+      const api = project.api;
+      if (api.withVerifiedCredential === undefined)
+        return yield* new PullRequestUnavailableError({ reason: "provider-unsupported" });
+      return yield* api
+        .withVerifiedCredential(
+          {
+            cwd: project.project.workspaceRoot,
+            host: project.host,
+            repository: project.repository,
+          },
+          (identity) =>
+            input.expectedAccountId !== undefined && identity.accountId !== input.expectedAccountId
+              ? Effect.fail(
+                  new PullRequestOperationError({
+                    operation: "profile",
+                    detail: "The profile account changed before this operation.",
+                  }),
+                )
+              : operation.pipe(Effect.provideService(routingCredential, identity), Effect.result),
+        )
+        .pipe(
+          Effect.provideService(ActiveSourceControlProfile, input.profileId),
+          Effect.catchTags({
+            PullRequestProviderError: (error) => Effect.fail(toPullRequestError("profile")(error)),
+          }),
+          Effect.flatMap(Effect.fromResult),
+        );
+    }
     if (input.expectedAccountId === undefined) return yield* operation;
     const rejected = () =>
       new PullRequestOperationError({
@@ -5358,7 +5524,25 @@ const make = Effect.gen(function* () {
       const refs = yield* Effect.forEach(input.refs, (ref) =>
         canonicalRef(ref).pipe(Effect.option),
       );
-      return yield* listStats({ ...input, refs: refs.flatMap(Option.toArray) });
+      const canonical = refs.flatMap(Option.toArray);
+      if (!canonical.some((ref) => ref.profileId !== undefined))
+        return yield* listStats({ ...input, refs: canonical });
+      const groups = new Map<string, PullRequestRef[]>();
+      for (const ref of canonical) {
+        const key = `${ref.host ?? ""}\u0000${ref.profileId ?? ""}`;
+        const group = groups.get(key) ?? [];
+        group.push(ref);
+        groups.set(key, group);
+      }
+      const results = yield* Effect.forEach(
+        groups.values(),
+        (group) =>
+          group[0]!.profileId === undefined
+            ? listStats({ refs: group })
+            : withRoutingCredential(group[0]!, listStatsUncached({ refs: group })),
+        { concurrency: 2 },
+      );
+      return { stats: results.flatMap((result) => result.stats) };
     }),
     summary: credentialCached(summary),
     batchesReads,
