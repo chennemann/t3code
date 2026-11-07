@@ -22904,5 +22904,7 @@
   "26c2b3f1a0eb84d8": "Zoomer",
   "049e7606a0eef612": "Annoter",
   "f360330ab9e9c66b": "Shell du terminal",
-  "09a8ce6389948bd0": "Certificats clients"
+  "09a8ce6389948bd0": "Certificats clients",
+  "fca9849566d4f6a1": ["Détacher le projet ", ["name"]],
+  "b86ca7a350e9b140": ["Épingler le projet ", ["name"]]
 }

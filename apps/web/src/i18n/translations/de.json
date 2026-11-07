@@ -22861,5 +22861,7 @@
   "26c2b3f1a0eb84d8": "Zoomen",
   "049e7606a0eef612": "Kommentieren",
   "f360330ab9e9c66b": "Terminal-Shell",
-  "09a8ce6389948bd0": "Clientzertifikate"
+  "09a8ce6389948bd0": "Clientzertifikate",
+  "fca9849566d4f6a1": ["Projekt ", ["name"], " lösen"],
+  "b86ca7a350e9b140": ["Projekt ", ["name"], " anheften"]
 }

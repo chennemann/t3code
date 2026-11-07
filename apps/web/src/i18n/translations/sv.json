@@ -22646,5 +22646,7 @@
   "26c2b3f1a0eb84d8": "Zooma",
   "049e7606a0eef612": "Kommentera",
   "f360330ab9e9c66b": "Terminalskal",
-  "09a8ce6389948bd0": "Klientcertifikat"
+  "09a8ce6389948bd0": "Klientcertifikat",
+  "fca9849566d4f6a1": ["Lossa projekt ", ["name"]],
+  "b86ca7a350e9b140": ["Fäst projekt ", ["name"]]
 }

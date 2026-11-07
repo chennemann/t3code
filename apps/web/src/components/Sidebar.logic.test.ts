@@ -777,6 +777,7 @@ describe("groupSidebarThreadsByProject", () => {
       },
       {
         projectKey: "fleet",
+        pinned: true,
         memberProjectRefs: [{ environmentId: localEnvironmentId, projectId: fleet }],
       },
       {
@@ -803,7 +804,10 @@ describe("groupSidebarThreadsByProject", () => {
       { projectKey: "fleet", threads: [] },
       { projectKey: "notes", threads: [] },
     ]);
-    expect(summarize(() => false)).toEqual([{ projectKey: "t3code", threads: ["a", "b"] }]);
+    expect(summarize(() => false)).toEqual([
+      { projectKey: "t3code", threads: ["a", "b"] },
+      { projectKey: "fleet", threads: [] },
+    ]);
     // A pinned project keeps its empty folder while other empty projects drop out.
     expect(summarize((group) => group.projectKey === "fleet")).toEqual([
       { projectKey: "t3code", threads: ["a", "b"] },
