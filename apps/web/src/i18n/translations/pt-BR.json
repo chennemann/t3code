@@ -23105,5 +23105,7 @@
   "1e1535f46876d4ad": "Instruções do agente",
   "e8d8b34d553b657b": "Controle quais pull requests os agentes vinculam às conversas. Deixe vazio para desativar as instruções. Inicie uma nova conversa para que as instruções anteriores não se apliquem.",
   "7f015a1bd94d2ab9": "Redefinir instruções de vínculo de PR",
-  "bf97ade55d39081b": "Instruções de vínculo de PR"
+  "bf97ade55d39081b": "Instruções de vínculo de PR",
+  "fca9849566d4f6a1": ["Desafixar projeto ", ["name"]],
+  "b86ca7a350e9b140": ["Fixar projeto ", ["name"]]
 }

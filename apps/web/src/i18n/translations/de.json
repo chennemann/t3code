@@ -23164,5 +23164,7 @@
   "1e1535f46876d4ad": "Agent-Anweisungen",
   "e8d8b34d553b657b": "Legen Sie fest, welche Pull Requests Agenten mit Threads verknüpfen. Leer lassen deaktiviert die Anweisungen. Beginnen Sie einen neuen Thread, damit vorherige Anweisungen nicht mehr gelten.",
   "7f015a1bd94d2ab9": "PR-Verknüpfungsanweisungen zurücksetzen",
-  "bf97ade55d39081b": "PR-Verknüpfungsanweisungen"
+  "bf97ade55d39081b": "PR-Verknüpfungsanweisungen",
+  "fca9849566d4f6a1": ["Projekt ", ["name"], " lösen"],
+  "b86ca7a350e9b140": ["Projekt ", ["name"], " anheften"]
 }

@@ -22938,5 +22938,7 @@
   "1e1535f46876d4ad": "Agentinstruktioner",
   "e8d8b34d553b657b": "Styr vilka pull requests agenter länkar till trådar. Lämna tomt för att inaktivera instruktionerna. Starta en ny tråd så att tidigare instruktioner slutar gälla.",
   "7f015a1bd94d2ab9": "Återställ instruktioner för PR-länkning",
-  "bf97ade55d39081b": "Instruktioner för PR-länkning"
+  "bf97ade55d39081b": "Instruktioner för PR-länkning",
+  "fca9849566d4f6a1": ["Lossa projekt ", ["name"]],
+  "b86ca7a350e9b140": ["Fäst projekt ", ["name"]]
 }

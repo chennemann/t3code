@@ -23200,5 +23200,7 @@
   "1e1535f46876d4ad": "Instructions de l’agent",
   "e8d8b34d553b657b": "Définissez les pull requests que les agents lient aux fils. Laissez vide pour désactiver les instructions. Créez un nouveau fil pour que les anciennes instructions ne s’appliquent plus.",
   "7f015a1bd94d2ab9": "Réinitialiser les instructions de liaison des PR",
-  "bf97ade55d39081b": "Instructions de liaison des PR"
+  "bf97ade55d39081b": "Instructions de liaison des PR",
+  "fca9849566d4f6a1": ["Détacher le projet ", ["name"]],
+  "b86ca7a350e9b140": ["Épingler le projet ", ["name"]]
 }

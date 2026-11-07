@@ -24730,5 +24730,7 @@
   "1e1535f46876d4ad": "Instrukcje dla agentów",
   "e8d8b34d553b657b": "Określ, które pull requesty agenci łączą z wątkami. Pozostaw puste, aby wyłączyć instrukcje. Rozpocznij nowy wątek, aby poprzednie instrukcje przestały obowiązywać.",
   "7f015a1bd94d2ab9": "Zresetuj instrukcje łączenia pull requestów",
-  "bf97ade55d39081b": "Instrukcje łączenia pull requestów"
+  "bf97ade55d39081b": "Instrukcje łączenia pull requestów",
+  "fca9849566d4f6a1": ["Odepnij projekt ", ["name"]],
+  "b86ca7a350e9b140": ["Przypnij projekt ", ["name"]]
 }

@@ -22803,5 +22803,7 @@
   "1e1535f46876d4ad": "Agent instructions",
   "e8d8b34d553b657b": "Control which pull requests agents link to threads. Leave empty to disable the instructions. Start a new thread to ensure previous instructions no longer apply.",
   "7f015a1bd94d2ab9": "Reset PR linking instructions",
-  "bf97ade55d39081b": "PR linking instructions"
+  "bf97ade55d39081b": "PR linking instructions",
+  "fca9849566d4f6a1": ["Unpin project ", ["name"]],
+  "b86ca7a350e9b140": ["Pin project ", ["name"]]
 }
