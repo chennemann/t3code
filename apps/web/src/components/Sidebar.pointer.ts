@@ -8,6 +8,8 @@ type Options = {
   distance: number;
   /** The handle is `touch-none`: the browser never scrolls with a finger that starts there. */
   touchNone?: boolean;
+  /** Allow references to leave project folders without reordering sidebar rows. */
+  referenceOnly?: boolean;
   onAttach: (sensor: SidebarPointerSensor) => void;
   onFinish: (started: boolean) => void;
   /** Return true to claim the move and hide this position from sorting. */
@@ -105,7 +107,7 @@ export class SidebarPointerSensor {
     if (this.phase === "dragging") {
       if (event.cancelable) event.preventDefault();
       if (this.props.options.onMove?.(coordinates) === true) return;
-      this.props.onMove(coordinates);
+      if (!this.props.options.referenceOnly) this.props.onMove(coordinates);
     }
   };
 
@@ -113,7 +115,8 @@ export class SidebarPointerSensor {
     if (event.pointerId !== this.pointer.pointerId) return;
     if (this.phase === "dragging") {
       const point = { x: event.clientX, y: event.clientY };
-      if (this.props.options.onDrop?.(point)) return this.cancel();
+      if (this.props.options.onDrop?.(point) || this.props.options.referenceOnly)
+        return this.cancel();
       // A fast release can beat React's last pointermove commit. Measure the release before dnd-kit ends.
       if (this.props.options.commitReleasePosition) flushSync(() => this.props.onMove(point));
     }
