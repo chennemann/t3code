@@ -54,6 +54,8 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
   onDragProject: ((key: string | null) => void) | undefined;
   draggedProject: SidebarProjectSnapshot | undefined;
   onDropProject: (group: SidebarProjectSnapshot) => void;
+  canPin: boolean;
+  onTogglePin: (group: SidebarProjectSnapshot) => void;
   onToggle: (group: SidebarProjectSnapshot) => void;
   onNewThread: (group: SidebarProjectSnapshot) => void;
   onContextMenu: (
@@ -144,6 +146,21 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
           fallbackProjects={groupIconFallbacks(group.memberProjects, group)}
           className="pointer-events-none size-4 shrink-0"
         />
+        <button
+          type="button"
+          data-sidebar-action-for={rowId}
+          disabled={!props.canPin}
+          aria-label={
+            group.pinned
+              ? gt`Unpin project ${{ name: group.displayName }}`
+              : gt`Pin project ${{ name: group.displayName }}`
+          }
+          aria-pressed={group.pinned}
+          onClick={() => props.onTogglePin(group)}
+          className="cursor-pointer rounded p-1 text-sidebar-muted-foreground hover:bg-sidebar-row-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:cursor-default"
+        >
+          <PinIcon aria-hidden className={cn("size-3", group.pinned && "fill-current")} />
+        </button>
         <SharedTooltipTrigger
           render={
             <span
@@ -163,13 +180,6 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         >
           {group.displayName}
         </SharedTooltipTrigger>
-        {group.pinned ? (
-          <PinIcon
-            aria-label={gt`Pinned`}
-            role="img"
-            className="size-3 shrink-0 text-sidebar-muted-foreground"
-          />
-        ) : null}
         {dot ? (
           <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
             <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
