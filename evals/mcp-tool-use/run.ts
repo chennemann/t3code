@@ -1185,9 +1185,14 @@ const gitStatus = ({ setup }: McpToolUseCase) => {
   ].join("\n");
 };
 
-const findTool = (base: Base, bare: string) =>
-  [...base.nativeTools, ...base.deferred].find((tool) => normalizeToolName(tool.name) === bare) ??
-  (base.codex ? { name: bare } : undefined);
+const findTool = (base: Base, bare: string) => {
+  const tools = [...base.nativeTools, ...base.deferred];
+  return (
+    tools.find((tool) => tool.name === bare) ??
+    tools.find((tool) => normalizeToolName(tool.name) === bare) ??
+    (base.codex ? { name: bare } : undefined)
+  );
+};
 
 /** Adds deferred schemas to `tools` and returns the ToolSearch result Claude Code sends. */
 const loadTools = (tools: Array<ApiTool>, id: string, found: ReadonlyArray<ApiTool>): Block => {
