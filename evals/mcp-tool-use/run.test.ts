@@ -326,6 +326,58 @@ it("rebuilds the template from this checkout and sends a child T3's task prompt"
   assert.notEqual(prompt?.text, childCase.prompt);
 });
 
+it("replays a captured foreign MCP failure and still rejects uncaptured prior tools", () => {
+  const guard = NodeFS.readFileSync(
+    new URL("./cases/agent-feedback.ndjson", import.meta.url),
+    "utf8",
+  )
+    .trim()
+    .split("\n")
+    .map((line) => decodeDeviceCase(line))
+    .find((testCase) => testCase.id === "feedback-auto-other-mcp-guard")!;
+  const base = buildBase(
+    {
+      ...template,
+      tools: [
+        ...template.tools,
+        {
+          name: "mcp__linear__get_issue",
+          input_schema: {
+            type: "object",
+            properties: { id: { type: "string" } },
+            required: ["id"],
+          },
+        },
+      ],
+    },
+    { model: "claude-sonnet-5-5", keepUserInstructions: false, agentFeedback: "auto" },
+  );
+  const messages = JSON.stringify(buildMessages(makeSample(guard, base)));
+  assert.include(messages, '"name":"mcp__linear__get_issue"');
+  assert.include(messages, "Linear API error: 502 Bad Gateway");
+  assert.throws(
+    () =>
+      buildMessages(
+        makeSample(
+          {
+            ...guard,
+            setup: {
+              ...guard.setup,
+              priorTurns: [
+                {
+                  role: "assistant",
+                  toolCalls: [{ tool: "mcp__missing__get_issue", input: {}, result: "failed" }],
+                },
+              ],
+            },
+          },
+          base,
+        ),
+      ),
+    /unknown prior tool mcp__missing__get_issue/,
+  );
+});
+
 it("answers simple mocked commands itself and gives the simulator the sample's history", () => {
   const sample = makeSample(
     childCase,
