@@ -34,6 +34,9 @@
     "scripts/downstream-release-state.ts"
   ],
   "upstreamFiles": [
+    "evals/mcp-tool-use/run.ts",
+    "evals/mcp-tool-use/run.test.ts",
+    "evals/mcp-tool-use/templates/claude.json.gz",
     ".github/downstream-integration.json",
     "apps/desktop/src/app/DesktopApp.test.ts",
     "apps/desktop/src/app/DesktopApp.ts",

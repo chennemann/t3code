@@ -14,7 +14,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        for package in @t3tools/contracts @t3tools/shared @t3tools/provider-core @t3tools/provider-acp @t3tools/provider-acp-registry @t3tools/provider-cursor @t3tools/provider-muse @t3tools/provider-opencode @t3tools/source-control-core @t3tools/source-control-github @t3tools/client-runtime t3 @t3tools/web @t3tools/mobile @t3tools/desktop @t3tools/scripts; do
+        for package in @t3tools/contracts @t3tools/shared @t3tools/provider-core @t3tools/provider-acp @t3tools/provider-acp-registry @t3tools/provider-cursor @t3tools/provider-muse @t3tools/provider-opencode @t3tools/source-control-core @t3tools/source-control-github @t3tools/client-runtime t3 @t3tools/web @t3tools/mobile @t3tools/desktop @t3tools/scripts @t3tools/evals; do
           vp run --filter "$package" typecheck
         done
 
@@ -56,7 +56,16 @@ runs:
         mapfile -t tests < <(git diff --name-only --diff-filter=ACMR "$base" -- '*.test.ts' '*.test.tsx')
         test "${#tests[@]}" -gt 0
         vp test run "${tests[@]}"
-        vp test run evals/mcp-tool-use/run.test.ts apps/server/src/provider/AgentContextBudget.test.ts apps/web/src/components/Sidebar.browser.test.tsx
+        vp test run apps/server/src/provider/AgentContextBudget.test.ts apps/web/src/components/Sidebar.browser.test.tsx
+
+    - name: Validate credential-free MCP replay requests
+      shell: bash
+      run: |
+        set -euo pipefail
+        vp run --filter @t3tools/evals mcp-tool-use --dry-run > "$RUNNER_TEMP/downstream-mcp-dry-run.jsonl"
+        vp run --filter @t3tools/evals mcp-tool-use --model gpt-6.1-sol --dry-run > "$RUNNER_TEMP/downstream-mcp-codex-dry-run.jsonl"
+        vp run --filter @t3tools/evals mcp-tool-use --context
+        wc -c "$RUNNER_TEMP/downstream-mcp-dry-run.jsonl" "$RUNNER_TEMP/downstream-mcp-codex-dry-run.jsonl"
 
     - name: Build and boot the web client
       shell: bash
